@@ -274,13 +274,14 @@
   }
 
   function nextStats(s, changes, tags, current = s.stats) {
-    const stats = { ...current };
-    for (const [key, amount] of entries(changes ?? {})) stats[key] = maxStat(stats[key] + amount);
-    if (tags?.length) {
-      const fit = matches(s, tags);
-      stats.stress = maxStat(stats.stress - fit * R.traitStress);
-      stats.happiness = maxStat(stats.happiness + fit * R.traitHappiness);
+    const deltas = { ...changes };
+    const fit = tags?.length ? matches(s, tags) : 0;
+    if (fit) {
+      deltas.stress = (deltas.stress ?? 0) - fit * R.traitStress;
+      deltas.happiness = (deltas.happiness ?? 0) + fit * R.traitHappiness;
     }
+    const stats = { ...current };
+    for (const [key, amount] of entries(deltas)) stats[key] = maxStat(current[key] + amount);
     return stats;
   }
 
@@ -1394,7 +1395,7 @@
       if (reason) return { ...item, reason };
       if (item.kind === "activity") doActivity(s, item.id);
       else interact(s, item.person, item.id);
-      return { ...item, reason: "" };
+      return { ...item, reason: "", changes: s.history.at(-1).changes };
     });
     routine.last = { month: s.elapsed, steps };
   }

@@ -275,28 +275,29 @@ window.GAME_DB = {
     "energy":{"label":"활력","icon":"battery","color":"cyan"}
   },
   "activities": [
-    {"id":"study","name":"집중 공부","description":"학습력을 높이고 다음 진로를 준비해요.","icon":"book","color":"blue","tags":["study","routine"],"effects":{"stats":{"stress":3,"energy":-5},"skills":{"study":3.2,"logic":1.3}}},
-    {"id":"exercise","name":"운동하기","description":"몸을 움직여 건강과 기분을 챙겨요.","icon":"activity","color":"green","tags":["handsOn"],"effects":{"stats":{"health":3,"happiness":2,"stress":-4,"energy":-2},"skills":{"sports":3}}},
-    {"id":"music","name":"악기와 음악","description":"연주하거나 좋아하는 음악을 들어요.","icon":"music","color":"purple","tags":["creative"],"effects":{"stats":{"happiness":5,"stress":-3},"skills":{"music":3.1}}},
-    {"id":"art","name":"그림과 사진","description":"기록하고 싶은 순간을 내 방식으로 남겨요.","icon":"palette","color":"pink","tags":["creative"],"cost":6000,"adultCost":22000,"effects":{"stats":{"happiness":5,"stress":-3},"skills":{"art":3.1}}},
-    {"id":"pcBang","name":"PC방 가기","description":"동네 PC방에서 게임을 두 시간 해요.","icon":"bolt","color":"blue","unlocked":{"fullMin":10},"cost":4900,"adultCost":6700,"effects":{"stats":{"happiness":6,"stress":-5,"energy":-4}}},
-    {"id":"karaoke","name":"코인노래방 가기","description":"좋아하는 곡을 몇 곡 부르고 와요.","icon":"music","color":"purple","unlocked":{"fullMin":12},"cost":5000,"adultCost":7000,"tags":["creative"],"effects":{"stats":{"happiness":7,"stress":-6,"energy":-3},"skills":{"music":1.2}}},
-    {"id":"snack","name":"편의점 간식 먹기","description":"음료나 먹고 싶었던 간식을 사 먹어요.","icon":"coffee","color":"gold","cost":3000,"adultCost":4900,"effects":{"stats":{"happiness":3,"stress":-2,"energy":2}}},
-    {"id":"read","name":"도서관에서 읽기","description":"책을 읽으며 생각과 어휘를 넓혀요.","icon":"book","color":"cyan","tags":["study","creative"],"effects":{"stats":{"happiness":2,"stress":-2},"skills":{"language":3,"study":0.9}}},
-    {"id":"rest","name":"충분히 쉬기","description":"일정을 비우고 수면과 활력을 회복해요.","icon":"moon","color":"purple","tags":["routine"],"effects":{"stats":{"stress":-12,"energy":17,"health":1,"happiness":2}}},
-    {"id":"social","name":"사람들과 어울리기","description":"친분을 쌓고 새로운 사람도 만나요.","icon":"users","color":"pink","tags":["network"],"cost":3500,"adultCost":25000,"effects":{"stats":{"social":6,"happiness":3,"energy":-4},"meet":"friend"}},
-    {"id":"family","name":"가족과 시간 보내기","description":"함께 식사하고 안부를 나눠요.","icon":"home","color":"green","tags":["care"],"effects":{"stats":{"happiness":4,"stress":-4},"family":5}},
-    {"id":"checkup","name":"진료와 건강 관리","description":"가까운 의원에서 필요한 진료를 받아요.","icon":"heart","color":"green","unlocked":{"adult":true},"cost":29000,"effects":{"stats":{"health":8,"energy":3,"stress":-2}}},
-    {"id":"volunteer","name":"지역 봉사","description":"우리 동네에서 필요한 일을 도와요.","icon":"landmark","color":"cyan","unlocked":{"fullMin":14},"tags":["care","network"],"effects":{"stats":{"social":4,"happiness":4,"energy":-5},"civic":3}},
-    {"id":"trip","name":"국내 여행","description":"기차나 버스를 타고 다른 지역에 다녀와요.","icon":"compass","color":"gold","unlocked":{"adult":true},"cost":188000,"effects":{"stats":{"happiness":15,"stress":-13,"energy":-2},"memory":true}},
-    {"id":"parttime","name":"시간제 아르바이트","description":"이달 남는 시간으로 생활비를 벌어요.","icon":"briefcase","color":"blue","unlocked":{"ageMin":17,"maxAge":74},"tags":["handsOn"],"effects":{"partTime":true,"stats":{"stress":4,"energy":-8},"skills":{"language":1.1}}},
-    {"id":"retrain","name":"직무 훈련","description":"실무 과제를 풀며 다음 일을 준비해요.","icon":"brain","color":"blue","unlocked":{"schoolFinished":true},"cost":47000,"tags":["study","handsOn"],"effects":{"stats":{"stress":2,"energy":-5},"skills":{"logic":3,"study":2.1,"art":1.3}}}
+    {"id":"rest","name":"충분히 쉬기","description":"일정을 비우고 충분히 자요.","icon":"moon","color":"purple","effects":{"stats":{"health":2,"happiness":2,"stress":-16,"energy":23}}},
+    {"id":"music","name":"음악 듣기","description":"좋아하는 곡을 틀고 잠깐 쉬어요.","icon":"music","color":"purple","tags":["creative"],"effects":{"stats":{"happiness":6,"stress":-8,"energy":4},"skills":{"music":0.6}}},
+    {"id":"study","name":"집중 공부","description":"시간을 들여 공부하고 어려운 문제를 풀어요.","icon":"book","color":"blue","tags":["study","routine"],"effects":{"stats":{"stress":5,"energy":-8},"skills":{"study":4.8,"logic":1.9}}},
+    {"id":"exercise","name":"운동하기","description":"몸을 움직여 건강과 기분을 챙겨요.","icon":"activity","color":"green","tags":["handsOn"],"effects":{"stats":{"health":6,"happiness":4,"stress":-5,"energy":-7},"skills":{"sports":4}}},
+    {"id":"instrument","name":"악기 연습하기","description":"연주하고 싶은 곡을 한 구절씩 연습해요.","icon":"music","color":"purple","tags":["creative"],"effects":{"stats":{"happiness":3,"stress":-2,"energy":-6},"skills":{"music":4.6}}},
+    {"id":"art","name":"그림과 사진","description":"기록하고 싶은 순간을 내 방식으로 남겨요.","icon":"palette","color":"pink","tags":["creative"],"cost":6000,"adultCost":22000,"effects":{"stats":{"happiness":7,"stress":-5,"energy":-4},"skills":{"art":4}}},
+    {"id":"pcBang","name":"PC방 가기","description":"동네 PC방에서 게임을 두 시간 해요.","icon":"bolt","color":"blue","unlocked":{"fullMin":10},"cost":4900,"adultCost":6700,"effects":{"stats":{"happiness":9,"stress":-6,"energy":-5}}},
+    {"id":"karaoke","name":"코인노래방 가기","description":"좋아하는 곡을 몇 곡 부르고 와요.","icon":"music","color":"purple","unlocked":{"fullMin":12},"cost":5000,"adultCost":7000,"tags":["creative"],"effects":{"stats":{"happiness":10,"stress":-8,"energy":-6},"skills":{"music":1.6}}},
+    {"id":"snack","name":"편의점 간식 먹기","description":"음료나 먹고 싶었던 간식을 사 먹어요.","icon":"coffee","color":"gold","cost":3000,"adultCost":4900,"effects":{"stats":{"happiness":4,"stress":-2,"energy":3}}},
+    {"id":"read","name":"도서관에서 읽기","description":"조용히 읽고 새로 배운 말을 기억해요.","icon":"book","color":"cyan","tags":["study","creative"],"effects":{"stats":{"happiness":3,"stress":-4,"energy":-2},"skills":{"language":3.8,"study":1.4}}},
+    {"id":"social","name":"사람들과 어울리기","description":"이야기를 나누고 새로운 사람도 만나요.","icon":"users","color":"pink","tags":["network"],"cost":3500,"adultCost":25000,"effects":{"stats":{"social":8,"happiness":6,"stress":-3,"energy":-6},"meet":"friend"}},
+    {"id":"family","name":"가족과 시간 보내기","description":"함께 식사하고 안부를 나눠요.","icon":"home","color":"green","tags":["care"],"effects":{"stats":{"happiness":6,"stress":-5,"energy":2},"family":7}},
+    {"id":"checkup","name":"진료와 건강 관리","description":"가까운 의원에 들러 건강을 돌봐요.","icon":"heart","color":"green","unlocked":{"adult":true},"cost":29000,"effects":{"stats":{"health":9,"stress":-3,"energy":-2}}},
+    {"id":"volunteer","name":"지역 봉사","description":"우리 동네에서 필요한 일을 도와요.","icon":"landmark","color":"cyan","unlocked":{"fullMin":14},"tags":["care","network"],"effects":{"stats":{"social":6,"happiness":6,"stress":-2,"energy":-7},"civic":5}},
+    {"id":"trip","name":"국내 여행","description":"기차나 버스를 타고 다른 지역에 다녀와요.","icon":"compass","color":"gold","unlocked":{"adult":true},"cost":188000,"effects":{"stats":{"happiness":17,"stress":-15,"energy":-8},"memory":true}},
+    {"id":"parttime","name":"시간제 아르바이트","description":"일정을 내어 일하고 생활비를 벌어요.","icon":"briefcase","color":"blue","unlocked":{"ageMin":17,"maxAge":74},"tags":["handsOn"],"effects":{"partTime":true,"stats":{"stress":6,"energy":-10,"social":2},"skills":{"language":1.8}}},
+    {"id":"retrain","name":"직무 훈련","description":"실무 과제를 풀며 다음 일을 준비해요.","icon":"brain","color":"blue","unlocked":{"schoolFinished":true},"cost":47000,"tags":["study","handsOn"],"effects":{"stats":{"happiness":2,"stress":4,"energy":-8},"skills":{"logic":5,"study":3.2,"art":1.8}}}
   ],
   "relationshipActions": {
-    "talk":{"label":"안부 나누기","short":"안부","icon":"message","affinity":6,"stats":{"happiness":2,"social":1},"tag":"care"},
-    "hangout":{"label":"함께 시간 보내기","short":"만남","icon":"coffee","cost":9000,"adultCost":26000,"affinity":9,"stats":{"happiness":4,"stress":-3},"tag":"network"},
-    "gift":{"label":"선물하기","short":"선물","icon":"gift","cost":8000,"adultCost":38000,"affinity":10,"stats":{"happiness":2},"tag":"care"},
-    "date":{"label":"데이트","short":"데이트","icon":"heart","cost":11000,"adultCost":43000,"affinity":11,"stats":{"happiness":6,"stress":-3,"energy":-2},"tag":"flirt"}
+    "talk":{"label":"안부 나누기","short":"안부","icon":"message","affinity":6,"stats":{"happiness":3,"stress":-2,"social":2},"tag":"care"},
+    "hangout":{"label":"함께 시간 보내기","short":"만남","icon":"coffee","cost":9000,"adultCost":26000,"affinity":9,"stats":{"happiness":7,"stress":-5,"social":4,"energy":-4},"tag":"network"},
+    "gift":{"label":"선물하기","short":"선물","icon":"gift","cost":8000,"adultCost":38000,"affinity":12,"stats":{"happiness":3,"stress":-1},"tag":"care"},
+    "date":{"label":"데이트","short":"데이트","icon":"heart","cost":11000,"adultCost":43000,"affinity":11,"stats":{"happiness":10,"stress":-6,"social":2,"energy":-5},"tag":"flirt"}
   },
   "events": [
     {"id":"firstDay","category":"school","at":0,"title":"처음 열린 교실 문","description":"새 가방을 메고 도착한 교실에서 선생님이 자리를 안내해요. 옆자리에는 아직 이름을 모르는 친구가 앉아 있어요.","context":"peer","memory":true,"personality":{"strength":{"result":"옆자리의 이름과 급식실 가는 길을 함께 기억해요.","effects":{"contact":7,"stats":{"social":4,"happiness":2}}},"weakness":{"result":"교실이 낯설어 인사 몇 번을 지나치고 다음 시간에 먼저 말을 걸기로 해요.","effects":{"contact":-3,"stats":{"stress":4,"energy":2}}}},"choices":[
@@ -965,7 +966,7 @@ window.GAME_DB = {
       "clockRunning":"진행 중","clockPaused":"일시정지","clockChoice":"선택 대기","play":"진행","pause":"일시정지","step":"한 달 넘기기","speed":"배속","speedValue":"{speed}×",
       "monthProgress":"이번 달 진행률","space":"Space","escape":"Esc","keys":"키보드 단축키","keySpace":"진행 · 일시정지","keyEscape":"창 닫기",
       "event":"이번 달 이야기","choose":"선택하기","pendingHint":"선택을 마치면 시간을 진행할 수 있어요.","quietTitle":"아직 도착한 이야기가 없어요","quiet":"시간을 진행하면 이달의 이야기가 나타날 수 있어요.",
-      "activities":"이달의 활동","activitySlots":"{remaining}회 남음","activityAll":"전체 활동","activitiesA11y":"할 수 있는 활동","activityDone":"{name} 활동을 마쳤어요.",
+      "activities":"이달의 활동","activitySlots":"{remaining}회 남음","activityAll":"전체 활동","activitiesA11y":"할 수 있는 활동","activityDone":"{name} 활동을 마쳤어요.","activityResult":"{message} {changes}",
       "personality":"성격과 성장","temperament":"MBTI 성향","talent":"계발한 능력","height":"키","heightValue":"{value}cm","career":"진로","careerLink":"진로 관리",
       "adulthood":"성인 계약 가능","schoolMoney":"용돈과 지출","monthMoney":"이달의 수입과 지출","balance":"보유 현금","cashSummary":"지금 쓸 수 있는 돈",
       "last":"최근 기록","viewAll":"모두 보기","activityIncome":"시간제 근로를 마쳤어요.","friendlyHint":"먼저 마음을 나눌 사람을 만나 보세요.",
@@ -996,7 +997,7 @@ window.GAME_DB = {
     "impact":{
       "cause":"이 이야기가 나온 이유","recent":"최근 선택의 결과","leads":"스탯에 따라 달라지는 이야기","possible":"등장 가능","needs":"조건 미달",
       "progressStory":"이야기 확인 · 월 진행률 {value}%","resume":"선택 뒤 시간이 이어져요.","noChange":"스탯 변화 없음",
-      "atLeast":"{stat} {limit} 이상","atMost":"{stat} {limit} 이하","check":"{rule} · 현재 {value}","change":"{stat} {delta}",
+      "atLeast":"{stat} {limit} 이상","atMost":"{stat} {limit} 이하","check":"{rule} · 현재 {value}","change":"{stat} {delta}","alreadyMin":"{stat} {value} · 최저","alreadyMax":"{stat} {value} · 최고",
       "affinity":"친밀도","salary":"세전 월급 {delta}","career":"진로 · {value}","interest":"관심 분야 · {value}","track":"진학 방향 · {value}","partner":"관계 · {value}"
     },
     "personalityEvents":{

@@ -555,6 +555,7 @@ select { padding-right: 25px; }
 .routine-list strong { font-size: .82rem; }
 .routine-list small { color: var(--muted); font-size: .74rem; }
 .routine-results { margin-top: 12px; }
+.routine-results .impact-list, .routine-results .impact-empty { flex-basis: 100%; }
 .activity-budget { display: inline-flex; align-items: center; flex: none; gap: 6px; border: 1px solid #d2e7dd; border-radius: 9px; background: #eaf6f0; color: #225f4d; padding: 6px 9px; font-size: .78rem; font-weight: 750; }
 .popup-body > .activity-budget { margin-bottom: 9px; }
 .activity-heading-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }

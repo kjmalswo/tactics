@@ -414,15 +414,34 @@
     return (item.type === "skills" ? D.genes : D.stats)[item.key].label;
   }
 
-  function effectBadges(changes, fallback = false) {
-    const visible = (changes ?? []).filter(item => Number(item.delta.toFixed(2)) !== 0);
-    if (!visible.length) return fallback ? `<span class="impact-empty">${e(T.impact.noChange)}</span>` : "";
+  const visibleEffects = changes => (changes ?? []).filter(item => Number(item.delta.toFixed(2)) !== 0);
+  const effectText = item => fill(T.impact.change, { stat: meterLabel(item), delta: signed.format(item.delta) });
+
+  function meterLimits(effects) {
+    const limits = [];
+    for (const type of ["stats", "skills"]) {
+      for (const [key, delta] of entries(effects[type] ?? {})) {
+        const value = game[type][key];
+        if (delta < 0 && value === 0 || delta > 0 && value === R.statMax) {
+          limits.push(fill(delta < 0 ? T.impact.alreadyMin : T.impact.alreadyMax, { stat: meterLabel({ type, key }), value: n(value) }));
+        }
+      }
+    }
+    return limits;
+  }
+
+  function effectBadges(changes, { limits = [], fallback = false } = {}) {
+    const visible = visibleEffects(changes);
+    if (!visible.length && !limits.length) return fallback ? `<span class="impact-empty">${e(T.impact.noChange)}</span>` : "";
     return `<span class="impact-list">${visible.map(item => {
       const beneficial = item.key === "stress" ? item.delta < 0 : item.delta > 0;
-      return `<span class="impact-tag ${beneficial ? "impact-gain" : "impact-loss"}">${txt(T.impact.change, {
-        stat: meterLabel(item), delta: signed.format(item.delta)
-      })}</span>`;
-    }).join("")}</span>`;
+      return `<span class="impact-tag ${beneficial ? "impact-gain" : "impact-loss"}">${e(effectText(item))}</span>`;
+    }).join("")}${limits.map(label => `<span class="impact-tag">${e(label)}</span>`).join("")}</span>`;
+  }
+
+  function activityResult(message) {
+    const changes = visibleEffects(game.history.at(-1)?.changes).map(effectText).join(" · ");
+    return changes ? fill(T.life.activityResult, { message, changes }) : message;
   }
 
   function conditionBadges(tests) {
@@ -536,7 +555,8 @@
     return `<div class="activity-tile">
       <button type="button" class="activity-card" data-action="activity" data-value="${activity.id}" ${locked ? `disabled title="${e(locked)}"` : ""}>
         ${tone(activity.icon, activity.color)}
-        <span class="activity-copy"><strong>${e(activity.name)}</strong><small>${e(activity.description)}</small>${effectBadges(changes, true)}</span>
+        <span class="activity-copy"><strong>${e(activity.name)}</strong><small>${e(activity.description)}</small>
+          ${effectBadges(changes, { limits: meterLimits(activity.effects), fallback: true })}</span>
         ${icon(locked ? "lock" : "right", 16)}
       </button>
       <div class="activity-controls">
@@ -632,7 +652,7 @@
           })}
           <div class="relation-action-cost"><span>${txt(T.relations.use, { count: R.activityUse })}${cost ? " · " + won(cost) : ""}</span>
             ${automationCheck("relation", id, title, person.id)}</div>
-          ${effectBadges(changes)}
+          ${effectBadges(changes, { limits: meterLimits({ stats: action.stats }) })}
         </div>`;
       }).join("")}</div>`;
   }
@@ -1116,7 +1136,8 @@
           ${automationCheck(item.kind, item.id, scheduledName(item), item.person)}</li>`).join("")}</ul>` :
           `<p class="subtle">${e(p.empty)}</p>`}
         ${last ? `<ul class="routine-list routine-results" aria-label="${e(automationSummary(last))}">${last.steps.map(item => `<li>
-          <strong>${e(scheduledName(item))}</strong><small>${item.reason ? e(p.skipped + " · " + item.reason) : e(p.completed)}</small></li>`).join("")}</ul>` : ""}`
+          <strong>${e(scheduledName(item))}</strong><small>${item.reason ? e(p.skipped + " · " + item.reason) : e(p.completed)}</small>
+          ${item.changes ? effectBadges(item.changes, { fallback: true }) : ""}</li>`).join("")}</ul>` : ""}`
     };
   }
 
@@ -1349,12 +1370,12 @@
     },
     activity: id => {
       const name = findId(D.activities, id)?.name;
-      changed(G.doActivity(game, id), { message: fill(T.life.activityDone, { name }) });
+      if (G.doActivity(game, id)) changed(true, { message: activityResult(fill(T.life.activityDone, { name })) });
     },
     interact: (id, person) => {
       const repeated = D.relationshipActions[id];
       const message = repeated ? fill(T.relations.actionDone, { ...G.personText(G.personById(game, person)), action: repeated.label }) : undefined;
-      changed(G.interact(game, person, id), { message });
+      if (G.interact(game, person, id)) changed(true, { message: message && activityResult(message) });
     },
     separate: id => confirmOperation(T.relations.breakHeading,
       fill(T.relations.breakBody, G.personText(G.personById(game, id))), () => changed(G.interact(game, id, "separate"), { dismiss: true })),
