@@ -433,6 +433,12 @@
     }).join("")}</span>`;
   }
 
+  function personalityMark(personality) {
+    if (!personality) return "";
+    const { type, side } = personality;
+    return `<span class="personality-mark ${side}">${txt(T.personalityEvents.badge, { type, side: T.personalityEvents[side] })}</span>`;
+  }
+
   function eventContent(event) {
     const { row, person, context, causes } = event;
     return `<p class="event-description">${txt(row.description, context)}</p>
@@ -440,10 +446,12 @@
         <strong>${labelIcon(T.impact.cause, "chart")}</strong>
         ${row.reason ? `<p>${e(row.reason)}</p>` : ""}${conditionBadges(causes)}
       </div>` : ""}
-      <div class="choices">${row.choices.map((choice, index) => {
+      <div class="choices">${G.eventChoices(game, row).map((choice, index) => {
         const locked = G.choiceLock(game, choice, person);
-        return `<button type="button" class="choice" data-action="choose" data-value="${row.id}" data-extra="${index}" ${locked ? "disabled" : ""}>
-          <span class="choice-body"><strong>${e(choice.label)}</strong><small>${txt(choice.detail, context)}</small>
+        const styling = choice.personality ? " personality-choice " + choice.personality.side : "";
+        return `<button type="button" class="choice${styling}" data-action="choose" data-value="${row.id}" data-extra="${index}" ${locked ? "disabled" : ""}>
+          <span class="choice-body"><span class="choice-heading">${personalityMark(choice.personality)}<strong>${e(choice.label)}</strong></span>
+            <small>${txt(choice.detail, context)}</small>
             ${conditionBadges(G.conditions(game, choice.requires))}${effectBadges(G.effectChanges(game, choice.effects, choice.tags))}
             ${locked !== T.impact.needs ? lockNote(locked) : ""}</span>
           ${choice.cost ? `<span class="choice-cost">${won(choice.cost)}</span>` : ""}${icon(locked ? "lock" : "right", 18)}
@@ -466,7 +474,7 @@
   }
 
   function outcomeBadges(record) {
-    return `${effectBadges(record.changes)}
+    return `${record.personality ? `<span class="impact-list">${personalityMark(record.personality)}</span>` : ""}${effectBadges(record.changes)}
       ${Object.keys(record.outcomes ?? {}).length ? `<span class="impact-list">${entries(record.outcomes).map(([key, value]) => {
         const text = key === "referral" ? fill(T.career.referral, { job: value }) :
           fill(T.impact[key], { value, delta: key === "salary" ? fill(T.common.won, { money: signed.format(value) }) : "" });

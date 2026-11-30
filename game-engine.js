@@ -109,6 +109,8 @@
   const living = person => person && !person.dead;
   const parents = s => s.people.filter(person => living(person) && (person.role === "mother" || person.role === "father"));
   const kids = s => s.people.filter(person => person.role === "child");
+  const adultChildren = s => kids(s).filter(person => living(person) && ageOf(s, person).full >= C.majority);
+  const grandchildren = s => s.people.filter(person => person.role === "grandchild" && living(person));
   const friends = s => s.people.filter(person => living(person) && ["friend", "interest", "ex"].includes(person.role));
   const youngChildren = s => kids(s).filter(person => living(person) && ageOf(s, person).full < F.childCareAge);
   const grownChild = s => kids(s).find(person => living(person) && !person.independent && ageOf(s, person).full >= F.childIndependenceAge);
@@ -1027,6 +1029,7 @@
     const partner = partnerOf(s);
     if (rule.school && !rule.school.includes(school?.id)) return false;
     if (rule.gradeMin && (school?.grade ?? 0) < rule.gradeMin) return false;
+    if (rule.gradeMax && (!school || school.grade > rule.gradeMax)) return false;
     if (rule.schoolFinished && school) return false;
     if (rule.notEnrolled && s.career.enrollment) return false;
     if (rule.adult && !adult(s)) return false;
@@ -1048,7 +1051,10 @@
     if (rule.canPlanChild && !canPlanChild(s)) return false;
     if (rule.grownChild && !grownChild(s)) return false;
     if (rule.grandchildReady && !grandchildParent(s)) return false;
+    if (rule.hasAdultChild && !adultChildren(s).length) return false;
     if (rule.hasYoungChild && !youngChildren(s).length) return false;
+    if (rule.hasGrandchild && !grandchildren(s).length) return false;
+    if (rule.hasPension && !pensionIncome(s)) return false;
     if (rule.retired !== undefined && (s.career.path === "retired") !== rule.retired) return false;
     if (rule.renting && s.home.type !== "rent") return false;
     if (rule.regime && s.market.regime !== rule.regime) return false;
@@ -1072,6 +1078,8 @@
     if (context === "parent") return pick(s, parents(s));
     if (context === "grandparent") return s.people.find(person => living(person) && person.role === "grandparent");
     if (context === "child") return pick(s, youngChildren(s));
+    if (context === "adultChild") return pick(s, adultChildren(s));
+    if (context === "grandchild") return pick(s, grandchildren(s));
     if (context === "grownChild") return grownChild(s);
     if (context === "grandchildParent") return grandchildParent(s);
     return null;
@@ -1104,9 +1112,12 @@
     if (random(s) >= chance) return;
     const pool = D.events.filter(row => row.weight && eventAvailable(s, row));
     if (!pool.length) return;
+    const recentCategory = s.decisions.at(-1)?.category;
     const row = weighted(s, pool, event => {
       const tags = [...new Set(event.choices.flatMap(choice => choice.tags ?? []))];
       return event.weight * (1 + Math.max(0, matches(s, tags)) * R.eventWeightTrait) *
+        (s.lastOffered[event.id] === undefined ? R.eventTiming.newWeight : 1) *
+        (event.category === recentCategory ? R.eventTiming.sameCategoryWeight : 1) *
         (event.lead ? R.eventTiming.reactiveWeight : 1);
     });
     addEvent(s, row, window.at);
@@ -1151,6 +1162,32 @@
       s.queue.shift();
     }
     return null;
+  }
+
+  function mergeMeters(base = {}, modifier = {}) {
+    const values = { ...base };
+    for (const [key, change] of entries(modifier)) values[key] = (values[key] ?? 0) + change;
+    return values;
+  }
+
+  function eventChoices(s, row) {
+    const type = s.profile.mbti;
+    const styles = D.mbtiEventStyles[type];
+    const scene = row.personality;
+    const personal = ["strength", "weakness"].map(side => {
+      const style = styles[side];
+      const reaction = scene[side];
+      const effects = reaction.effects;
+      const result = reaction.result;
+      return {
+        personality: { type, side },
+        label: fill(T.personalityEvents.choice, { focus: scene.focus, approach: style.label }),
+        detail: fill(T.personalityEvents.detail, { action: style.action, result }),
+        result, tags: style.tags,
+        effects: { ...effects, stats: mergeMeters(effects.stats, style.stats), skills: mergeMeters(effects.skills, style.skills) }
+      };
+    });
+    return [...row.choices, ...personal];
   }
 
   function choiceLock(s, choice, person) {
@@ -1210,8 +1247,9 @@
   function choose(s, eventId, index) {
     if (s.dead) return false;
     const event = nextEvent(s);
-    const choice = event?.row.choices[index];
-    if (!choice || event.row.id !== eventId || choiceLock(s, choice, event.person)) return false;
+    if (event?.row.id !== eventId) return false;
+    const choice = eventChoices(s, event.row)[index];
+    if (!choice || choiceLock(s, choice, event.person)) return false;
     const before = { ...copyMeters(s), identity: s.identity, track: s.track, career: s.career.path,
       salary: salary(s), affinity: event.person?.affinity, partnerRole: partnerOf(s)?.role };
     s.queue.shift();
@@ -1221,6 +1259,7 @@
     const earlier = s.decisions.some(entry => entry.eventId === eventId && entry.memory);
     const entry = log(s, event.row.category, event.row.title, choice.label + " · " + detail, event.row.memory && !earlier);
     entry.eventId = eventId;
+    if (choice.personality) entry.personality = choice.personality;
     entry.changes = meterChanges(before, s);
     if (event.person && event.person.affinity !== before.affinity) {
       entry.changes.push({ type: "relation", delta: event.person.affinity - before.affinity });
@@ -1453,7 +1492,8 @@
       state.date = date;
       state.decisions ??= [];
       state.monthProgress = Number.isFinite(state.monthProgress) ? clamp(state.monthProgress, 0, 1) : 0;
-      state.storyStep = Number.isInteger(state.storyStep) ? clamp(state.storyStep, 0, W.length) : 0;
+      const passed = W.filter(window => window.at <= state.monthProgress).length;
+      state.storyStep = Number.isInteger(state.storyStep) ? clamp(state.storyStep, passed, W.length) : passed;
       state.automation ??= { enabled: false, items: [], last: null };
       upgradeNames(state);
       return state;
@@ -1466,7 +1506,7 @@
     create, restore, start, birthYear, dateAt, dateText, daysIn, dateRange, ages, ageOf, adult, chapter, schoolAt, schoolLabel,
     rollGenes, rollMbti, rollFamily, districts, placeText, personality, height, eligible, nextElection, currentPolicy,
     canDate, canMarry, canPlanChild, personById, personText, partnerOf, isMarried, familyRoles, relationLock, relationChanges, interact,
-    nextEvent, progressEvents, eventLeads, conditions, choiceLock, choose, effectChanges, activityCost, activityLock, doActivity, advance,
+    nextEvent, progressEvents, eventLeads, conditions, eventChoices, choiceLock, choose, effectChanges, activityCost, activityLock, doActivity, advance,
     scheduled, setScheduled, toggleAutomation,
     salary, pensionIncome, tuition, enrollmentLock, enroll, jobLock, hire, careerAction, referralFor,
     ledgerTotals, wealth, homeQuote, homeValue, move, sellProperty, carCost, vehicleValue, buyCar, sellCar, trade, stockValue,
