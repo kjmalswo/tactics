@@ -34,12 +34,13 @@ window.GAME_DB = {
   },
   "clock": {"monthMs":6400,"speeds":[0.5,1,2,4,8],"defaultSpeed":1,"maxFrameMs":100,"montageMs":5400,"toastMs":3000,"downloadCleanupMs":1500},
   "rules": {
-    "statMax":100, "actions":3, "actionMax":5, "historyLimit":216, "trendLimit":24,
-    "randomQuietMonths":3, "randomChance":0.33, "firstOfferMonths":3, "maxOffers":4,
+    "statMax":100, "actions":3, "activityUse":1, "actionMax":5, "historyLimit":216, "trendLimit":24,
+    "firstOfferMonths":3, "maxOffers":4,
+    "eventTiming":{"warmupMonths":4,"leadRange":18,"reactiveWeight":1.75,"windows":[{"at":0.22,"chance":0.76,"warmupChance":1},{"at":0.55,"chance":0.49,"warmupChance":1},{"at":0.83,"chance":0.24,"warmupChance":0.42}]},
     "nameMax":18, "seedMax":4294967296, "geneContexts":2, "geneMean":[32,85], "geneSpread":21, "geneBounds":[18,98],
     "initialStats":{"health":84,"happiness":76,"stress":18,"social":48,"energy":81},
     "skillsStart":10, "skillGainGene":0.55, "skillGainTrait":0.25, "eventWeightTrait":0.55,
-    "traitStress":0.72,"traitHappiness":0.45,"teacherAge":[28,53],"teenYears":13,"practice":5,
+    "traitStress":0.72,"traitHappiness":0.45,"teacherAge":[28,53],"practice":5,
     "retiredActions":1,"selfPensionShare":2,"spouseSocial":0.12,"stressEase":0.10,"stressBaseline":22,
     "griefStats":{"happiness":-9,"stress":8},"birthStats":{"happiness":13,"stress":5,"energy":-10},
     "grandchildStats":{"happiness":9,"stress":-3},"debtStats":{"stress":0.65,"happiness":-0.12},
@@ -53,20 +54,33 @@ window.GAME_DB = {
       {"id":"steady","label":"안정적인 살림","cash":52000,"allowance":42000,"support":280000,"weight":55},
       {"id":"comfortable","label":"여유 있는 살림","cash":95000,"allowance":67000,"support":480000,"weight":17}
     ],
-    "teenAllowance":1.9, "graduationGift":650000, "adultSupportEnd":4,
-    "friendship":{"min":0,"max":100,"active":24,"family":72,"new":38,"datingMin":52,"marriageMin":78,"fallout":17,"fade":0.25,"partnerFade":0.55,"absenceMonths":3,"partnerShare":0.30,"parentAge":[31,36],"grandparentAge":61,"adultAgeOffset":[-3,4],"childPlanUntil":46,"childMinMonths":31,"grandchildParentAge":26,"grandchildMin":45,"parentLife":[76,95],"teenGap":2,"meetInterval":9,"meetChance":0.42,"meetAffinity":5,"maxPeople":100,"traitAffinity":1.5},
+    "graduationGift":650000, "adultSupportEnd":4,
+    "friendship":{"min":0,"max":100,"active":24,"family":72,"new":38,"datingMin":52,"marriageMin":78,"fallout":17,"fade":0.25,"partnerFade":0.55,"absenceMonths":3,"partnerShare":0.30,"parentAge":[31,36],"grandparentAge":61,"adultAgeOffset":[-3,4],"childPlanUntil":46,"childMinMonths":31,"childCareAge":13,"childIndependenceAge":26,"grandchildParentAge":31,"grandchildMin":45,"parentLife":[76,95],"teenGap":2,"meetInterval":9,"meetChance":0.42,"meetAffinity":5,"maxPeople":100,"traitAffinity":1.5},
     "growth":{"heightChild":119,"heightAdult":166,"heightSpan":0.32,"heightAge":19,"baseAge":7,"gender":{"female":-5.5,"male":6}},
-    "hiring":{"monthsPerYear":12,"chanceBase":0.5,"chanceFloor":0.18,"chanceCeiling":0.96,"skillWeight":0.006,"experienceWeight":0.012,"experienceCap":12,"regionWeight":0.12,"traitWeight":0.045,"promotionMonths":24,"raisePerYear":0.024,"maxRaise":0.68,"severanceMinMonths":12,"severancePerYear":1,"meritRaise":0.065,"workMonthly":0.46,"educationReduction":0.76},
+    "hiring":{"monthsPerYear":12,"chanceBase":0.5,"chanceFloor":0.18,"chanceCeiling":0.96,"skillWeight":0.006,"experienceWeight":0.012,"experienceCap":12,"regionWeight":0.12,"traitWeight":0.045,"promotionMonths":24,"raisePerYear":0.024,"maxRaise":0.68,"severanceMinMonths":12,"severancePerYear":1,"meritRaise":0.065,"workMonthly":0.46,"educationReduction":0.76,"referralBonus":0.23,"referralMonths":3},
     "civic":{"participationEffect":0.024,"duration":24,"policyMonths":36,"policies":{"transit":{"label":"대중교통 확충","expense":"transit","factor":0.90},"care":{"label":"돌봄 지원","expense":"children","factor":0.86},"culture":{"label":"생활문화 지원","expense":"leisure","factor":0.85}}},
     "initialRelationships":[
       {"role":"mother","label":"엄마","icon":"heart","affinity":78,"age":"mother"},
       {"role":"father","label":"아빠","icon":"heart","affinity":74,"age":"father"},
       {"role":"grandparent","label":"할머니","icon":"home","affinity":65,"age":"grandparent"}
     ],
-    "npcNames":["김시우","박윤서","이서준","최지안","정다은","윤채원","강민재","서하린","오지호","장수현","백연우","신하준","한지우","임유나","송나래","조은호","권하영","문소윤","유예진","남도윤","배윤재","이수빈","안민서","황재윤","양해원","성주원","김선우","박지환","고지유","주서연","류하람","손리아","오수아","한율"],
-    "childNames":["이솔","하람","유빈","서온","다온","유준","은우","아린","예담","수아","나윤","도하","로운","가온"],
-    "teachers":["최은정 선생님","권민수 선생님","김지현 선생님","박서진 선생님","윤소영 선생님","조성민 선생님","이혜진 선생님","한준호 선생님","신재윤 선생님"],
-    "ui":{"activityCards":4,"recentRecords":4,"recordsPerPage":12,"trendsShown":12}
+    "naming":{
+      "version":1,"sexes":["female","male"],"roleSex":{"mother":"female","father":"male","grandparent":"female"},
+      "surnameWeights":{"김":21.5,"이":14.7,"박":8.4,"최":4.7,"정":4.2,"강":2.4,"조":2.1,"윤":2.1,"장":2.0,"임":1.6,"한":1.5,"오":1.5,"서":1.5,"신":1.5,"권":1.4,"황":1.4,"안":1.3,"송":1.3,"전":1.1,"홍":1.1,"유":1,"고":0.9,"문":0.9,"양":0.9,"손":0.9,"배":0.8,"백":0.8,"허":0.7,"남":0.5,"심":0.5,"노":0.5,"류":0.3},
+      "compoundSurnames":["남궁","황보","제갈","선우","독고","서문","동방","사공"],
+      "cohorts":[
+        {"from":0,"female":["영자","정자","순자","경자","춘자","옥자","명자","순이","복순","숙자","정순","말순","영순","점순","길자","춘희"],"male":["영수","영식","영호","정수","태식","병수","만수","종수","상호","창수","성수","병철","기수","덕수","기태","종복"]},
+        {"from":1950,"female":["영숙","정숙","영희","순자","미자","경자","옥순","정희","선자","순희","영순","명숙","미숙","인자","경숙","정순","숙희","춘자"],"male":["영수","영호","영철","성호","철수","영식","병철","종수","상호","태수","정호","재수","만수","성수","창호","기철","종호","동수"]},
+        {"from":1960,"female":["미숙","영숙","정숙","경숙","은숙","영희","정희","현숙","미경","명숙","은희","순희","정순","선희","미정","희숙","영미","선자"],"male":["영수","영호","영철","성호","종호","상호","정호","상철","병철","명수","용수","광수","태수","상훈","성수","종철","기철","재호"]},
+        {"from":1970,"female":["미경","은주","미정","은정","현숙","선영","정희","영미","경희","경미","미영","혜숙","윤희","혜진","현주","정미","수정","미선"],"male":["성호","정훈","상훈","상현","영진","종현","성진","정호","상호","현수","영훈","재훈","재현","동훈","명훈","진우","민호","종민"]},
+        {"from":1980,"female":["지혜","은정","지현","혜진","선영","은지","수진","지영","유진","수정","지은","소영","은영","현정","미진","세영","나영","혜영","은경"],"male":["지훈","정훈","성민","성훈","준호","현우","민수","동현","현석","진호","상현","경준","재훈","종현","준영","성진","정민","상훈","영민"]},
+        {"from":1990,"female":["유진","지은","지혜","수진","지현","혜진","은지","수빈","민지","예진","서연","다혜","현지","지영","다은","나연","소연","민정","지원"],"male":["지훈","동현","현우","성민","민수","준호","재현","준영","민석","승현","경준","진우","태훈","동훈","민재","성훈","민호","진호","상훈","재훈"]},
+        {"from":2000,"female":["유진","서연","민지","수빈","지원","지윤","지우","예진","예은","채원","지민","다은","하은","민서","은서","나연","유나","가은","서현"],"male":["민준","지훈","현우","준서","건우","우진","현준","도현","승민","동현","준영","민재","서준","민성","승현","태민","시우","유찬","현진"]},
+        {"from":2010,"female":["서연","서윤","지우","하은","서현","민서","수아","지유","시아","하윤","채원","지아","지안","지민","예은","윤서","예린","하린","서우"],"male":["민준","서준","도윤","하준","준우","시우","주원","지호","예준","지후","유준","은우","우진","지율","서진","지훈","윤우","수현","선우"]},
+        {"from":2020,"female":["서아","이서","하윤","지아","지안","아린","시아","지우","서윤","하린","유나","예나","유주","윤아","채아","은서","로아","설아","서율"],"male":["이준","서준","하준","도윤","은우","시우","이안","유준","선우","주원","도현","지호","라온","시윤","하율","지한","로운","도하","태오"]}
+      ]
+    },
+    "ui":{"activityCards":6,"schoolActivityOrder":["study","exercise","rest","snack","pcBang","karaoke"],"quickContacts":3,"eventLeads":2,"recentRecords":4,"recordsPerPage":12,"trendsShown":12}
   },
   "regions": {
     "서울특별시":{"short":"서울","cost":1.36,"house":2.01,"wage":1.11,"jobs":1.19,"districts":["종로구","중구","용산구","성동구","광진구","동대문구","중랑구","성북구","강북구","도봉구","노원구","은평구","서대문구","마포구","양천구","강서구","구로구","금천구","영등포구","동작구","관악구","서초구","강남구","송파구","강동구"],"prices":{"강남구":1.37,"서초구":1.34,"용산구":1.25,"송파구":1.18,"성동구":1.14,"마포구":1.08,"도봉구":0.82,"금천구":0.83,"강북구":0.85,"관악구":0.89}},
@@ -126,7 +140,13 @@ window.GAME_DB = {
     "unemployment":{"minMonths":7,"months":5,"rate":0.60,"cap":2040000},
     "pensionBenefit":{"base":320000,"contribution":0.0025,"incomeFactor":0.16,"ceiling":2120000},
     "dependents":{"child":368000,"assistance":100000,"assistanceUntil":9,"familyShareChild":0.78,"singleParent":1,"inflationWinter":1.28,"inflationSummer":1.16},
-    "living":{"food":343000,"transit":74500,"telecom":51500,"utilities":84000,"leisure":98000,"healthcare":44000,"homeShare":245000,"independentHealth":78000,"schoolTransit":12000},
+    "living":{"food":343000,"transit":74500,"telecom":51500,"utilities":84000,"leisure":98000,"healthcare":44000,"homeShare":245000,"independentHealth":78000},
+    "schoolBudget":{
+      "pocketShare":0.85,"termSupplyFactor":1.4,
+      "elementary":{"allowance":0.84,"transit":12000,"supplies":3500},
+      "middle":{"allowance":0.96,"transit":18000,"supplies":6000},
+      "high":{"allowance":1.24,"transit":21000,"supplies":8000}
+    },
     "housing":{"transaction":0.013,"saleFee":0.006,"homeTax":0.0018,"mortgageApr":0.043,"mortgageYears":30,"minDown":0.3,"maxDebtIncome":0.40,"rentReturn":0.97,"moveCost":210000,"investmentApr":0.035,"vacancyMonth":2,"countyFactor":0.81,"rentIndexWeight":0.43,"familyLeisure":0.38,"coupleFood":1.45,"landlordCare":0.46,"inheritanceFee":0.55},
     "homes":[
       {"id":"studio","label":"원룸","size":"18㎡","lease":520000,"deposit":6000000,"price":109000000,"care":66000,"utilities":0.78},
@@ -193,6 +213,9 @@ window.GAME_DB = {
     {"id":"exercise","name":"운동하기","description":"몸을 움직여 건강과 기분을 챙겨요.","icon":"activity","color":"green","tags":["handsOn"],"effects":{"stats":{"health":3,"happiness":2,"stress":-4,"energy":-2},"skills":{"sports":3}}},
     {"id":"music","name":"악기와 음악","description":"연주하거나 좋아하는 음악을 들어요.","icon":"music","color":"purple","tags":["creative"],"effects":{"stats":{"happiness":5,"stress":-3},"skills":{"music":3.1}}},
     {"id":"art","name":"그림과 사진","description":"기록하고 싶은 순간을 내 방식으로 남겨요.","icon":"palette","color":"pink","tags":["creative"],"cost":6000,"adultCost":22000,"effects":{"stats":{"happiness":5,"stress":-3},"skills":{"art":3.1}}},
+    {"id":"pcBang","name":"PC방 가기","description":"동네 PC방에서 게임을 두 시간 해요.","icon":"bolt","color":"blue","unlocked":{"fullMin":10},"cost":4900,"adultCost":6700,"effects":{"stats":{"happiness":6,"stress":-5,"energy":-4}}},
+    {"id":"karaoke","name":"코인노래방 가기","description":"좋아하는 곡을 몇 곡 부르고 와요.","icon":"music","color":"purple","unlocked":{"fullMin":12},"cost":5000,"adultCost":7000,"tags":["creative"],"effects":{"stats":{"happiness":7,"stress":-6,"energy":-3},"skills":{"music":1.2}}},
+    {"id":"snack","name":"편의점 간식 먹기","description":"음료나 먹고 싶었던 간식을 사 먹어요.","icon":"coffee","color":"gold","cost":3000,"adultCost":4900,"effects":{"stats":{"happiness":3,"stress":-2,"energy":2}}},
     {"id":"read","name":"도서관에서 읽기","description":"책을 읽으며 생각과 어휘를 넓혀요.","icon":"book","color":"cyan","tags":["study","creative"],"effects":{"stats":{"happiness":2,"stress":-2},"skills":{"language":3,"study":0.9}}},
     {"id":"rest","name":"충분히 쉬기","description":"일정을 비우고 수면과 활력을 회복해요.","icon":"moon","color":"purple","tags":["routine"],"effects":{"stats":{"stress":-12,"energy":17,"health":1,"happiness":2}}},
     {"id":"social","name":"사람들과 어울리기","description":"친분을 쌓고 새로운 사람도 만나요.","icon":"users","color":"pink","tags":["network"],"cost":3500,"adultCost":25000,"effects":{"stats":{"social":6,"happiness":3,"energy":-4},"meet":"friend"}},
@@ -204,10 +227,10 @@ window.GAME_DB = {
     {"id":"retrain","name":"직무 훈련","description":"실무 과제를 풀며 다음 일을 준비해요.","icon":"brain","color":"blue","unlocked":{"schoolFinished":true},"cost":47000,"tags":["study","handsOn"],"effects":{"stats":{"stress":2,"energy":-5},"skills":{"logic":3,"study":2.1,"art":1.3}}}
   ],
   "relationshipActions": {
-    "talk":{"label":"안부 나누기","icon":"message","affinity":6,"stats":{"happiness":2,"social":1},"tag":"care"},
-    "hangout":{"label":"함께 시간 보내기","icon":"coffee","cost":9000,"adultCost":26000,"affinity":9,"stats":{"happiness":4,"stress":-3},"tag":"network"},
-    "gift":{"label":"선물하기","icon":"gift","cost":8000,"adultCost":38000,"affinity":10,"stats":{"happiness":2},"tag":"care"},
-    "date":{"label":"데이트","icon":"heart","cost":11000,"adultCost":43000,"affinity":11,"stats":{"happiness":6,"stress":-3,"energy":-2},"tag":"flirt"}
+    "talk":{"label":"안부 나누기","short":"안부","icon":"message","affinity":6,"stats":{"happiness":2,"social":1},"tag":"care"},
+    "hangout":{"label":"함께 시간 보내기","short":"만남","icon":"coffee","cost":9000,"adultCost":26000,"affinity":9,"stats":{"happiness":4,"stress":-3},"tag":"network"},
+    "gift":{"label":"선물하기","short":"선물","icon":"gift","cost":8000,"adultCost":38000,"affinity":10,"stats":{"happiness":2},"tag":"care"},
+    "date":{"label":"데이트","short":"데이트","icon":"heart","cost":11000,"adultCost":43000,"affinity":11,"stats":{"happiness":6,"stress":-3,"energy":-2},"tag":"flirt"}
   },
   "events": [
     {"id":"firstDay","category":"school","at":0,"title":"처음 열린 교실 문","description":"새 가방을 메고 도착한 교실에서 선생님이 자리를 안내해요. 옆자리에는 아직 이름을 모르는 친구가 앉아 있어요.","context":"peer","memory":true,"choices":[
@@ -231,12 +254,43 @@ window.GAME_DB = {
       {"label":"선생님께 도움을 청하기","detail":"둘이 말할 수 있는 자리를 마련해요.","tags":["routine"],"effects":{"teacher":7,"contact":6,"stats":{"stress":-4}}},
       {"label":"당분간 거리를 두기","detail":"친구가 먼저 이야기할 때까지 기다려요.","effects":{"contact":-9,"stats":{"stress":2}}}
     ]},
-    {"id":"familyBudget","category":"family","weight":1.0,"when":{"school":["elementary","middle","high"],"noFlags":["budgetTalk"]},"context":"parent","title":"거실에서 나눈 생활비 이야기","description":"{person}가 이번 달 생활비가 예상보다 많이 들었다고 말해요. 하던 활동을 계속할지 의논해요.","choices":[
-      {"label":"무료 방과 후 교실 찾기","detail":"배움은 계속하면서 부담을 줄여요.","tags":["strategy","study"],"effects":{"flags":["budgetTalk"],"family":5,"skills":{"logic":3}}},
-      {"label":"용돈을 모아 돕기","detail":"모아 둔 돈의 일부를 건네요.","cost":15000,"tags":["care"],"effects":{"flags":["budgetTalk"],"family":9,"stats":{"happiness":3}}},
-      {"label":"어려운 마음을 이야기하기","detail":"가족이 어떤 선택을 할 수 있는지 함께 들어요.","tags":["care","conflict"],"effects":{"flags":["budgetTalk"],"family":7,"stats":{"stress":-5}}}
+    {"id":"familyBudget","category":"family","weight":1.0,"when":{"school":["elementary","middle","high"],"parentAlive":true,"noFlags":["budgetTalk"]},"context":"parent","title":"다음 달 방과 후 시간표","description":"저녁을 먹고 {subject} 방과 후 수업 안내문을 함께 봐요. 수업을 더 들을지, 집에 일찍 오는 날을 둘지 물어봐요.","choices":[
+      {"label":"학교 방과 후 교실에 신청하기","detail":"관심 있던 수업 하나를 골라 봐요.","tags":["strategy","study"],"effects":{"flags":["budgetTalk"],"family":5,"skills":{"logic":3}}},
+      {"label":"집에서 하고 싶은 걸 정하기","detail":"집에 일찍 와서 그림을 그릴 시간을 남겨요.","tags":["creative"],"effects":{"flags":["budgetTalk"],"family":4,"skills":{"art":3},"stats":{"happiness":4}}},
+      {"label":"아무 일정 없는 날을 남기기","detail":"숙제를 마치면 쉬거나 동네에서 놀기로 해요.","tags":["care"],"effects":{"flags":["budgetTalk"],"family":7,"stats":{"stress":-5,"energy":4}}}
     ]},
-    {"id":"grandparentStory","category":"family","weight":1.3,"when":{"school":["elementary","middle"],"grandparent":true,"months":[9,10,1,2]},"context":"grandparent","memory":true,"title":"가족 앨범을 펼친 밤","description":"{person}가 낡은 앨범 속 사진을 한 장씩 꺼내요. 처음 듣는 가족 이야기가 있어요.","choices":[
+    {"id":"lunchInvite","category":"friend","weight":1.7,"repeat":5,"when":{"school":["elementary","middle"],"hasFriends":true},"context":"friend","title":"급식 먹으러 같이 갈래?","description":"점심 종이 울리자 {subject} 급식실까지 같이 가자고 해요.","choices":[
+      {"label":"옆에 앉아 이야기하기","detail":"좋아하는 급식 메뉴 이야기를 하며 조금 더 친해져요.","tags":["network"],"effects":{"contact":7,"stats":{"social":4,"happiness":2}}},
+      {"label":"조용히 밥 먹고 쉬기","detail":"점심시간에 여유를 두고 오후 수업을 준비해요.","effects":{"stats":{"stress":-3,"energy":5}}}
+    ]},
+    {"id":"playground","category":"school","weight":1.3,"repeat":3,"when":{"school":["elementary","middle"]},"title":"쉬는 시간, 운동장에 갈까","description":"쉬는 시간이 되자 운동장으로 나가는 아이들이 보여요. 교실이나 도서관에 남아도 돼요.","choices":[
+      {"label":"운동장에 합류하기","detail":"친구들과 한 번 뛰고 들어와요.","tags":["handsOn","network"],"effects":{"skills":{"sports":2},"stats":{"health":2,"social":2,"energy":-3}}},
+      {"label":"도서관에서 만화책 보기","detail":"조용한 곳에서 짧게 집중해요.","tags":["creative"],"effects":{"skills":{"language":2},"stats":{"stress":-2}}},
+      {"label":"자리에서 쉬기","detail":"오후에 쓸 힘을 남겨 둬요.","effects":{"stats":{"energy":5}}}
+    ]},
+    {"id":"classLeader","category":"growth","weight":2.2,"lead":true,"when":{"school":["elementary","middle","high"],"statMin":{"social":58}},"title":"모둠 발표 제안","description":"수업 시간에 모둠 친구들 의견을 정리해 줬더니, 다들 다음 발표를 맡아 보라고 해요.","memory":true,"choices":[
+      {"label":"대표로 발표하기","detail":"다음 모둠 프로젝트에서 대표 제안을 받을 수 있어요.","result":"발표를 마친 뒤, 선생님이 다음 모둠 프로젝트도 맡아볼지 살펴보기로 했어요.","requires":{"statMin":{"social":68,"energy":35}},"tags":["network"],"effects":{"flags":["schoolPresenter"],"skills":{"language":5},"stats":{"social":6,"stress":5,"energy":-7}}},
+      {"label":"친구와 발표를 나누기","detail":"파트를 나눠 연습하고 발표 자료를 함께 만들어요.","tags":["care"],"effects":{"skills":{"language":3,"study":2},"stats":{"social":3,"stress":2}}},
+      {"label":"자료 정리를 맡기","detail":"발표할 친구가 설명하기 쉽게 자료를 정리해요.","tags":["routine"],"effects":{"skills":{"logic":4},"stats":{"stress":-2}}}
+    ]},
+    {"id":"projectFollowup","category":"school","auto":true,"when":{"school":["elementary","middle","high"],"flags":["schoolPresenter"]},"reason":"앞선 모둠 발표에서 대표를 맡았어요.","title":"다음 모둠의 대표 자리","description":"선생님이 다음 과제에서도 모둠 의견을 조율해 달라고 부탁해요. 이번에는 모둠의 주제도 함께 정할 수 있어요.","memory":true,"choices":[
+      {"label":"과학 탐구 모둠을 맡기","detail":"친구들의 질문을 모아 함께 실험을 준비해요.","tags":["strategy"],"effects":{"identity":"logic","skills":{"logic":8,"study":3},"stats":{"stress":3,"social":3}}},
+      {"label":"이야기를 만드는 모둠을 맡기","detail":"각자 쓴 이야기를 하나의 발표로 만들어요.","tags":["creative","network"],"effects":{"identity":"language","skills":{"language":8,"art":3},"stats":{"happiness":5,"social":3}}}
+    ]},
+    {"id":"libraryInvitation","category":"school","weight":2.1,"lead":true,"when":{"school":["elementary","middle","high"],"skillMin":{"study":18}},"title":"도서관 탐구 모임 초대","description":"꾸준히 읽고 공부한 모습을 본 선생님이 도서관 탐구 모임을 소개해요.","choices":[
+      {"label":"과학 탐구를 맡기","detail":"궁금한 점을 직접 실험으로 확인해요.","requires":{"skillMin":{"logic":20}},"tags":["study","strategy"],"effects":{"identity":"logic","skills":{"logic":7,"study":4},"stats":{"energy":-5}}},
+      {"label":"읽은 책을 소개하기","detail":"마음에 남은 책을 골라 친구들에게 들려줘요.","tags":["creative"],"effects":{"skills":{"language":5,"study":2},"stats":{"happiness":4}}},
+      {"label":"책만 빌려 가기","detail":"부담 없이 지금 관심 있는 분야부터 읽어요.","effects":{"stats":{"stress":-3},"skills":{"language":2}}}
+    ]},
+    {"id":"schoolFatigue","category":"health","weight":2.15,"repeat":8,"lead":true,"when":{"school":["elementary","middle","high"],"statMax":{"energy":43}},"title":"수업에 자꾸 집중이 끊겨요","description":"최근 일정을 많이 잡은 탓에 아침부터 피곤해요. 선생님이 오늘만큼은 일찍 들어가 쉬어 보라고 해요.","choices":[
+      {"label":"방과 후 일정 하나 비우기","detail":"집에 곧장 가서 푹 쉬어요.","effects":{"stats":{"energy":12,"stress":-7,"health":2}}},
+      {"label":"하던 연습을 끝까지 하기","detail":"실력은 조금 더 늘고, 오늘 쓸 힘은 줄어요.","tags":["routine"],"effects":{"skills":{"study":3},"stats":{"energy":-6,"stress":5}}}
+    ]},
+    {"id":"sportsClub","category":"growth","weight":1.95,"lead":true,"when":{"school":["elementary","middle","high"],"statMin":{"health":68},"skillMin":{"sports":18}},"title":"학교 체육부 체험","description":"운동 시간에 꾸준히 연습한 모습을 본 체육 선생님이 체육부 체험을 권해요.","memory":true,"choices":[
+      {"label":"체육을 진로로 생각해 보기","detail":"팀 연습에 참가하고 체육을 진로 관심 분야로 삼아요.","requires":{"statMin":{"energy":40}},"tags":["handsOn","network"],"effects":{"identity":"sports","skills":{"sports":8},"stats":{"health":3,"happiness":4,"energy":-8}}},
+      {"label":"취미로 계속 즐기기","detail":"무리 없이 운동할 수 있는 시간을 고정해요.","tags":["handsOn"],"effects":{"skills":{"sports":3},"stats":{"health":3,"stress":-4}}}
+    ]},
+    {"id":"grandparentStory","category":"family","weight":1.3,"when":{"school":["elementary","middle"],"grandparent":true,"months":[9,10,1,2]},"context":"grandparent","memory":true,"title":"가족 앨범을 펼친 밤","description":"{subject} 낡은 앨범을 꺼내 부모님이 어렸을 때의 사진을 보여줘요.","choices":[
       {"label":"이야기를 받아 적기","detail":"나중에도 떠올릴 수 있게 기록해요.","tags":["care","creative"],"effects":{"contact":12,"skills":{"language":5},"stats":{"happiness":5}}},
       {"label":"새 가족 사진을 찍기","detail":"모두를 한자리에 모아 사진을 남겨요.","tags":["network","creative"],"effects":{"contact":9,"family":5,"skills":{"art":3}}},
       {"label":"곁에 앉아 듣기","detail":"그날의 목소리를 기억해요.","tags":["care"],"effects":{"contact":7,"stats":{"stress":-5}}}
@@ -247,7 +301,7 @@ window.GAME_DB = {
       {"label":"교내 체육 대회","detail":"팀원과 함께 매일 연습해요.","tags":["handsOn","network"],"effects":{"skills":{"sports":7},"stats":{"health":4,"social":3}}}
     ]},
     {"id":"middleEntry","category":"school","at":72,"title":"첫 교복, 새 교실","description":"중학교에 입학했어요. 과목마다 선생님이 다르고, 점심시간에 부를 수 있는 친구도 다시 만나야 해요.","context":"peer","memory":true,"choices":[
-      {"label":"새 친구와 매점에 가기","detail":"{person}와 함께 학교를 둘러봐요.","tags":["network"],"effects":{"contact":12,"stats":{"social":4,"happiness":3}}},
+      {"label":"새 친구와 매점에 가기","detail":"{withPerson} 함께 학교를 둘러봐요.","tags":["network"],"effects":{"contact":12,"stats":{"social":4,"happiness":3}}},
       {"label":"첫 수업부터 꼼꼼히 기록하기","detail":"공부하는 방법을 바꿔 봐요.","tags":["routine","study"],"effects":{"skills":{"study":6},"stats":{"stress":2}}},
       {"label":"동아리 안내 부스 둘러보기","detail":"다른 반 학생들과 관심사를 나눠요.","tags":["change","creative"],"effects":{"skills":{"art":4,"music":3},"stats":{"happiness":4}}}
     ]},
@@ -257,7 +311,7 @@ window.GAME_DB = {
       {"label":"움직이며 배우기","detail":"몸으로 익히는 일에 시간을 써요.","tags":["handsOn","change"],"effects":{"identity":"sports","skills":{"sports":8,"logic":3},"stats":{"health":3}}},
       {"label":"사람과 이야기에 집중하기","detail":"사람을 만나고 세상을 이야기로 알아가요.","tags":["network","care"],"effects":{"identity":"language","skills":{"language":8},"stats":{"social":6}}}
     ]},
-    {"id":"teenInterest","category":"romance","weight":1.8,"when":{"school":["middle","high"],"fullMin":13,"hasPartner":false},"context":"interest","memory":true,"title":"하굣길에 함께 갈래?","description":"{person}가 며칠째 하굣길에 옆에서 걸어요. 오늘은 좋아하는 음악을 알려 달라고 해요.","choices":[
+    {"id":"teenInterest","category":"romance","weight":1.8,"when":{"school":["middle","high"],"fullMin":13,"hasPartner":false},"context":"interest","memory":true,"title":"하굣길에 함께 갈래?","description":"{subject} 하굣길에 같이 가자고 해요. 버스를 기다리면서 요즘 자주 듣는 노래 얘기를 나눠요.","choices":[
       {"label":"마음을 전하기","detail":"서로의 마음을 확인하고 천천히 만나기로 해요.","tags":["flirt","change"],"effects":{"date":true,"contact":18,"stats":{"happiness":11,"social":2}}},
       {"label":"친구로 더 알아가기","detail":"서두르지 않고 지금의 사이를 이어가요.","tags":["care"],"effects":{"contact":12,"stats":{"happiness":4}}},
       {"label":"예의를 갖춰 마음을 전하기","detail":"친구 이상의 관계는 원하지 않는다고 말해요.","tags":["conflict"],"effects":{"contact":-3,"stats":{"stress":-4}}}
@@ -308,36 +362,44 @@ window.GAME_DB = {
       {"label":"권고사직과 이직을 받아들인다","detail":"현 직무를 마치고 구직을 다시 시작해요.","effects":{"quit":"layoff","stats":{"stress":6}}},
       {"label":"독립해서 일해 보기","detail":"퇴직 후 프로젝트 단위로 일해요.","tags":["change","strategy"],"effects":{"quit":"freelance","stats":{"happiness":5,"stress":4}}}
     ]},
-    {"id":"adultMeeting","category":"romance","auto":true,"when":{"fullMin":20,"fullMax":35,"hasPartner":false},"context":"adultInterest","memory":true,"title":"친구를 따라 나간 작은 모임","description":"모임에서 대화가 잘 통하는 사람, {person}를 만났어요. 집에 돌아가기 전에 다시 만나자고 인사할 수 있어요.","choices":[
+    {"id":"networkReferral","category":"career","weight":2.4,"repeat":18,"lead":true,"when":{"adult":true,"career":["search","break","work","freelance"],"jobReferralReady":true,"statMin":{"social":58}},"title":"지인을 통한 채용 소식","description":"예전에 알던 사람이 이력서를 보낼 만한 자리를 알려줘요. 준비가 되어 있다면 담당자에게 소개해 줄 수 있다고 해요.","choices":[
+      {"label":"채용 담당자에게 소개받기","detail":"추천 공고가 열리고, 같은 자리의 채용 가능성이 높아져요.","result":"추천받은 직무에 진로 관리에서 지원할 수 있어요.","requires":{"skillMin":{"language":25}},"tags":["network"],"effects":{"referral":true,"stats":{"social":3,"stress":2}}},
+      {"label":"공고를 찾아 보고 준비하기","detail":"지원 조건을 읽고 부족한 능력을 키워요.","tags":["study"],"effects":{"skills":{"study":4,"language":3},"stats":{"stress":-2}}}
+    ]},
+    {"id":"workProject","category":"career","weight":2.15,"repeat":22,"lead":true,"when":{"career":["work"],"jobMonthsMin":8,"statMin":{"energy":55},"skillMin":{"logic":26}},"title":"직장에서 맡게 된 새 과제","description":"팀에서 자주 생기는 업무 문제를 먼저 찾아냈어요. 팀장이 개선안을 실제 업무에 써 보자고 해요.","memory":true,"choices":[
+      {"label":"팀 과제를 이끌기","detail":"업무 성과를 인정받아 월급이 오를 수 있어요.","requires":{"statMin":{"energy":64}},"tags":["strategy"],"effects":{"promotion":true,"skills":{"logic":5},"stats":{"stress":8,"energy":-10}}},
+      {"label":"개선안을 정리해 공유하기","detail":"팀에 방법을 전달하고 기존 일정은 지켜요.","tags":["care"],"effects":{"skills":{"logic":4,"language":2},"stats":{"happiness":3,"stress":-2}}}
+    ]},
+    {"id":"adultMeeting","category":"romance","auto":true,"when":{"fullMin":20,"fullMax":35,"hasPartner":false},"context":"adultInterest","memory":true,"title":"친구를 따라 나간 작은 모임","description":"친구가 모임에서 {object} 소개해 줬어요. 대화가 잘 통해 헤어지기 전에 연락처를 나눌까 생각 중이에요.","choices":[
       {"label":"다시 만나 잘 알아가기","detail":"서로 시간을 내어 연애를 시작해요.","tags":["flirt","change"],"effects":{"date":true,"contact":14,"stats":{"happiness":9,"social":3}}},
       {"label":"친구로 연락하기","detail":"마음을 서두르지 않고 편하게 만나요.","tags":["care"],"effects":{"contact":11,"stats":{"social":4}}},
       {"label":"오늘의 대화로 남기기","detail":"즐거웠던 모임을 좋은 기억으로만 남겨요.","effects":{"stats":{"happiness":3}}}
     ]},
-    {"id":"newAcquaintance","category":"friend","when":{"adult":true,"hasPartner":false},"context":"adultInterest","repeat":23,"weight":1.45,"title":"새로운 사람이 있는 자리","description":"{person}와 취향이 잘 맞았어요. 모임이 끝나기 전에 다음 약속을 잡을까요?","choices":[
+    {"id":"newAcquaintance","category":"friend","when":{"adult":true,"hasPartner":false},"context":"adultInterest","repeat":23,"weight":1.45,"title":"새로운 사람이 있는 자리","description":"취미 얘기를 나누다 보니 {withPerson} 대화가 잘 통했어요. 모임이 끝나기 전에 다음에 같이 할 일을 정할 수 있어요.","choices":[
       {"label":"둘이 다시 만나기","detail":"서로의 호감을 확인해요.","tags":["flirt","network"],"effects":{"date":true,"contact":15,"stats":{"happiness":7}}},
       {"label":"모임에서 다시 보기","detail":"같은 취미를 가진 사람으로 남아요.","tags":["care"],"effects":{"contact":8,"stats":{"social":4}}},
       {"label":"기분 좋게 인사하고 헤어지기","detail":"오늘은 여기까지예요.","effects":{"stats":{"happiness":2}}}
     ]},
-    {"id":"dateMemory","category":"romance","when":{"hasPartner":true,"partnerMin":58},"context":"partner","repeat":30,"weight":1.7,"memory":true,"title":"함께 하루를 비워 둔 날","description":"{person}와 오랜만에 같은 날 시간이 비었어요. 꼭 가 보고 싶던 곳이 있나요?","choices":[
+    {"id":"dateMemory","category":"romance","when":{"hasPartner":true,"partnerMin":58},"context":"partner","repeat":30,"weight":1.7,"memory":true,"title":"함께 하루를 비워 둔 날","description":"{withPerson} 오랜만에 쉬는 날이 겹쳤어요. 미뤄 둔 약속을 잡거나 천천히 동네를 걸을 수 있어요.","choices":[
       {"label":"동네를 오래 걷기","detail":"사진을 찍고 평소 못한 이야기를 나눠요.","tags":["care"],"effects":{"contact":8,"stats":{"happiness":7,"stress":-5}}},
       {"label":"좋아하는 곳에 함께 가기","detail":"식사와 나들이를 위한 비용이 들어요.","cost":68000,"tags":["flirt","change"],"effects":{"contact":14,"stats":{"happiness":10,"stress":-6}}}
     ]},
-    {"id":"partnerDistance","category":"romance","auto":true,"repeat":18,"when":{"hasPartner":true,"partnerMax":41},"context":"partner","memory":true,"title":"마지막으로 진지하게 이야기한 날","description":"{person}가 요즘 서로의 일상을 모르겠다고 말해요. 이 관계에 어떤 시간을 내고 싶나요?","choices":[
+    {"id":"partnerDistance","category":"romance","auto":true,"repeat":18,"when":{"hasPartner":true,"partnerMax":41},"context":"partner","memory":true,"title":"얼굴 보고 나눈 이야기","description":"{subject} 요즘 얼굴 보고 얘기할 일이 줄었다고 말해요. 서로 시간을 낼 수 있는 날부터 확인해 볼 수 있어요.","choices":[
       {"label":"듣고, 달라질 계획 세우기","detail":"각자의 시간을 확인하고 연락할 시간을 정해요.","tags":["care","conflict"],"effects":{"contact":17,"stats":{"stress":-4}}},
       {"label":"당분간 서로의 공간을 존중하기","detail":"관계가 더 멀어질 수도 있어요.","effects":{"contact":-9,"stats":{"stress":1}}},
       {"label":"관계를 정리하기","detail":"연인으로 함께한 시간에 인사해요.","tags":["conflict"],"effects":{"separate":true,"stats":{"happiness":-12,"stress":4}}}
     ]},
-    {"id":"marriage","category":"romance","auto":true,"when":{"adult":true,"fullMin":23,"hasPartner":true,"married":false,"marriageReady":true},"repeat":36,"context":"partner","memory":true,"title":"앞으로도 함께 살까","description":"{person}와 둘이 그리는 생활이 비슷해졌어요. 법적으로 가족이 될지, 지금 관계를 유지할지 이야기해요.","choices":[
+    {"id":"marriage","category":"romance","auto":true,"when":{"adult":true,"fullMin":23,"hasPartner":true,"married":false,"marriageReady":true},"repeat":36,"context":"partner","memory":true,"title":"앞으로도 함께 살까","description":"{withPerson} 어디서 출퇴근할지, 양가에는 어떻게 인사할지 얘기하다 보니 결혼 이야기가 나왔어요.","choices":[
       {"label":"혼인신고하고 함께 살기","detail":"생활비를 나누고 가족으로서의 일상을 시작해요.","effects":{"marry":true,"contact":12,"stats":{"happiness":12}}},
       {"label":"작은 결혼식으로 축하하기","detail":"가까운 사람들을 초대해 약속을 나눠요.","cost":3200000,"tags":["care","network"],"effects":{"marry":true,"contact":16,"stats":{"happiness":16}}},
       {"label":"지금의 관계를 유지하기","detail":"둘 다 준비되었을 때 다시 이야기해요.","effects":{"contact":2,"stats":{"stress":-4}}}
     ]},
-    {"id":"familyPlan","category":"family","auto":true,"repeat":36,"when":{"adult":true,"fullMin":24,"fullMax":45,"hasPartner":true,"married":true,"canPlanChild":true},"context":"partner","memory":true,"title":"가족의 다음 모습","description":"{person}와 돈, 돌봄, 시간에 대해 이야기를 나눴어요. 아이를 맞이할 준비를 할지 정해요.","choices":[
+    {"id":"familyPlan","category":"family","auto":true,"repeat":36,"when":{"adult":true,"fullMin":24,"fullMax":45,"hasPartner":true,"married":true,"canPlanChild":true},"context":"partner","memory":true,"title":"둘이서 생각해 보는 육아","description":"{withPerson} 아이를 키우게 되면 근무나 집안일을 어떻게 나눌지, 가까운 어린이집은 어떤지 얘기해요.","choices":[
       {"label":"아이를 맞이할 준비하기","detail":"생활비와 돌봄 일정을 함께 계획해요.","tags":["care","strategy"],"effects":{"planChild":true,"contact":6,"stats":{"happiness":5,"stress":3}}},
       {"label":"둘의 일상을 이어가기","detail":"지금의 가족 형태와 일상을 유지해요.","effects":{"contact":3,"stats":{"stress":-5}}},
       {"label":"다음 기회에 이야기하기","detail":"지금은 준비할 시간이 더 필요해요.","effects":{"stats":{"stress":-3}}}
     ]},
-    {"id":"childCare","category":"family","weight":1.6,"repeat":56,"when":{"hasChild":true,"retired":false},"context":"child","title":"돌봄과 일정을 다시 짤 때","description":"{person}가 아픈 날과 중요한 일정이 겹쳤어요. 도움을 구하거나 시간을 낼 수 있어요.","choices":[
+    {"id":"childCare","category":"family","weight":1.6,"repeat":36,"when":{"hasYoungChild":true},"context":"child","title":"일정을 바꿔야 하는 아침","description":"{subject} 아파서 오늘은 집에서 쉬어야 해요. 이미 잡힌 일정이 있어 누가 곁에 있을지 정해야 해요.","choices":[
       {"label":"직접 곁에서 돌보기","detail":"다른 일정을 미루고 아이와 함께 있어요.","tags":["care"],"effects":{"contact":12,"stats":{"energy":-10,"happiness":3}}},
       {"label":"가족에게 도움을 요청하기","detail":"돌봄을 나누고 다음 일정을 정해요.","tags":["network","care"],"effects":{"family":4,"contact":5,"stats":{"stress":-5}}},
       {"label":"유료 돌봄 알아보기","detail":"필요한 서비스를 찾아 예약해요.","cost":96000,"tags":["strategy"],"effects":{"contact":4,"stats":{"stress":-4,"energy":4}}}
@@ -361,12 +423,17 @@ window.GAME_DB = {
       {"label":"생활비·돌봄 공약을 살펴 투표하기","detail":"지역사회와 가족의 돌봄 의제를 살펴요.","tags":["care"],"effects":{"vote":true,"policy":"care","civic":5}},
       {"label":"이번에는 참여하지 않기","detail":"투표 참여 기록을 남기지 않아요.","effects":{}}
     ]},
-    {"id":"burnout","category":"health","auto":true,"repeat":32,"when":{"statMin":{"stress":77},"ageMin":15},"title":"몸이 보내는 신호","description":"아침에 일어날 때마다 몸이 무겁고 쉬는 날에도 생각이 많아요. 이번 달 일정을 조정할 수 있어요.","memory":true,"choices":[
+    {"id":"burnout","category":"health","auto":true,"repeat":26,"lead":true,"when":{"statMin":{"stress":74},"ageMin":15},"title":"몸이 보내는 신호","description":"아침에 일어날 때마다 몸이 무겁고 쉬는 날에도 생각이 많아요. 이번 달 일정을 조정할 수 있어요.","memory":true,"choices":[
       {"label":"쉬는 일정을 먼저 잡기","detail":"잠과 식사를 챙기며 일을 줄여요.","effects":{"stats":{"stress":-20,"health":5,"energy":14}}},
       {"label":"믿는 사람에게 털어놓기","detail":"상황을 알리고 함께 방법을 찾아요.","tags":["care","conflict"],"effects":{"family":6,"stats":{"stress":-15,"happiness":5}}},
       {"label":"이번 일정을 마친 뒤 쉬기","detail":"해야 할 일은 끝나지만 몸에 부담이 남아요.","effects":{"skills":{"study":3},"stats":{"stress":-3,"health":-5}}}
     ]},
-    {"id":"oldFriend","category":"friend","when":{"adult":true,"hasFriends":true,"ageMin":28},"context":"friend","weight":1.3,"repeat":68,"memory":true,"title":"오랜만에 뜬 연락","description":"오래전에 알던 {person}에게서 안부 메시지가 왔어요. 마지막으로 편하게 이야기를 나눈 때가 언제였나요?","choices":[
+    {"id":"weekendPause","category":"health","weight":2.25,"repeat":12,"lead":true,"when":{"adult":true,"statMax":{"happiness":43}},"title":"주말까지 무기력한 날","description":"쉬는 날인데도 뭘 하고 싶은지 떠오르지 않아요. 이번 주말은 시간을 조금 다르게 써 볼 수 있어요.","choices":[
+      {"label":"가까운 하천길 걷기","detail":"집 근처를 한 바퀴 걸으면서 생각을 정리해요.","tags":["handsOn"],"effects":{"stats":{"health":3,"happiness":7,"stress":-5}}},
+      {"label":"가족에게 전화해 얘기하기","detail":"요즘 어떻게 지내는지 솔직하게 말해요.","tags":["care"],"effects":{"family":5,"stats":{"happiness":5,"social":3,"stress":-4}}},
+      {"label":"조용히 집에서 쉬기","detail":"바빴던 일상을 잠깐 멈추고 잠을 챙겨요.","effects":{"stats":{"happiness":4,"energy":8}}}
+    ]},
+    {"id":"oldFriend","category":"friend","when":{"adult":true,"hasFriends":true,"ageMin":28},"context":"friend","weight":1.3,"repeat":68,"memory":true,"title":"오랜만에 온 연락","description":"한동안 못 만났던 {person}에게서 안부 메시지가 왔어요. 평일 저녁에 시간이 나는지 묻네요.","choices":[
       {"label":"시간을 내어 만나기","detail":"가까운 식당에 앉아 못다 한 이야기를 나눠요.","cost":32000,"tags":["care","network"],"effects":{"contact":19,"stats":{"happiness":7,"stress":-4}}},
       {"label":"길게 답장을 보내기","detail":"그동안 있었던 일을 차분히 알려줘요.","tags":["care"],"effects":{"contact":10,"stats":{"happiness":3}}},
       {"label":"안부만 짧게 보내기","detail":"바쁜 일상이 조금 더 이어져요.","effects":{"contact":2}}
@@ -376,7 +443,7 @@ window.GAME_DB = {
       {"label":"다음 직업의 가능성 열기","detail":"학습과 직무 기술에 시간을 더 써요.","tags":["study","strategy"],"effects":{"skills":{"study":7,"logic":7},"stats":{"stress":3}}},
       {"label":"곁에 있는 사람들과 지내기","detail":"일정보다 관계를 먼저 돌아봐요.","tags":["care"],"effects":{"family":9,"stats":{"happiness":8,"social":4}}}
     ]},
-    {"id":"elderParent","category":"family","when":{"ageMin":37,"parentAlive":true},"context":"parent","repeat":60,"weight":1.25,"memory":true,"title":"부모님의 생활을 돌보다","description":"{person}가 병원에 다녀온 이야기를 해요. 가족이 챙길 일과 지역에서 받을 도움을 나눌 수 있어요.","choices":[
+    {"id":"elderParent","category":"family","when":{"ageMin":37,"parentAlive":true},"context":"parent","repeat":60,"weight":1.25,"memory":true,"title":"부모님의 병원 가는 날","description":"{subject} 요즘 병원에 혼자 오가는 길이 힘들어졌다고 해요. 다음 진료에 맞춰 누구와 갈지 이야기해요.","choices":[
       {"label":"정기적으로 찾아뵙기","detail":"이동 시간과 에너지를 써서 곁을 지켜요.","tags":["care"],"effects":{"contact":15,"stats":{"happiness":4,"energy":-8}}},
       {"label":"동네 돌봄 서비스를 알아보기","detail":"가족이 오래 지속할 수 있는 방법을 찾아요.","tags":["strategy","network"],"effects":{"contact":8,"civic":3,"stats":{"stress":-4}}},
       {"label":"가족과 일정을 나누기","detail":"혼자 감당하지 않고 함께 챙겨요.","tags":["care"],"effects":{"family":5,"stats":{"stress":-3}}}
@@ -390,12 +457,12 @@ window.GAME_DB = {
       {"label":"지금 하는 일을 이어가기","detail":"직업과 소득을 유지해요. 진로 메뉴에서 나중에 은퇴할 수 있어요.","effects":{"stats":{"stress":3,"energy":-3}}},
       {"label":"일의 양을 줄여 독립하기","detail":"가능한 일만 맡으며 속도를 조절해요.","tags":["change"],"effects":{"quit":"freelance","stats":{"stress":-7,"happiness":4}}}
     ]},
-    {"id":"grownChild","category":"family","auto":true,"repeat":20,"when":{"grownChild":true},"context":"grownChild","memory":true,"title":"자기 주소를 갖게 된 아이","description":"{person}가 새로운 일상을 시작하며 집을 나가요. 함께 사는 시간에서 안부를 묻는 관계로 바뀌어요.","choices":[
+    {"id":"grownChild","category":"family","auto":true,"repeat":20,"when":{"grownChild":true},"context":"grownChild","memory":true,"title":"집을 나서는 자녀","description":"{subject} 직장이나 학교에 다니기 편한 곳에 방을 구했어요. 주말에 박스를 옮긴 뒤 같이 저녁을 먹기로 해요.","choices":[
       {"label":"이사하는 날 함께 가기","detail":"박스를 들고 첫 저녁을 함께 먹어요.","tags":["care"],"effects":{"launchChild":true,"contact":13,"stats":{"happiness":5,"energy":-5}}},
       {"label":"살림에 보태 주기","detail":"새 출발을 위한 돈을 건네요.","cost":850000,"tags":["care"],"effects":{"launchChild":true,"contact":17,"stats":{"happiness":7}}},
       {"label":"집에 돌아올 때까지 기다리기","detail":"스스로 선택해 나가는 시간을 존중해요.","effects":{"launchChild":true,"contact":4}}
     ]},
-    {"id":"grandchild","category":"family","auto":true,"repeat":36,"when":{"grandchildReady":true},"context":"grandchildParent","memory":true,"title":"한 세대가 더 이어졌어요","description":"{person}가 새 가족을 맞이했다는 소식을 전해요. 작고 낯선 손을 처음 만나는 날이에요.","choices":[
+    {"id":"grandchild","category":"family","auto":true,"repeat":36,"when":{"grandchildReady":true},"context":"grandchildParent","memory":true,"title":"손주 소식을 들은 날","description":"{subject} 아이가 태어났다고 먼저 연락해요. 가족이 편할 때 처음 만나러 갈 수 있어요.","choices":[
       {"label":"손주를 만나 이야기 들려주기","detail":"세대를 잇는 첫 기억을 만들어요.","tags":["care"],"effects":{"grandchild":true,"contact":11,"stats":{"happiness":12}}},
       {"label":"필요한 돌봄을 함께 계획하기","detail":"가족의 생활 방식에 맞춰 도움을 나눠요.","tags":["care","strategy"],"effects":{"grandchild":true,"contact":9,"stats":{"happiness":8,"energy":-4}}}
     ]},
@@ -419,6 +486,7 @@ window.GAME_DB = {
     {"label":"국가데이터처 · 2025 한국의 사회지표","url":"https://www.kostat.go.kr/boardDownload.es?bid=10820&list_no=443371&seq=9","note":"2026년 공개 자료, 가계 소비 패턴 참고"},
     {"label":"행정안전부 · 2026년 행정구역 현황","url":"https://www.mois.go.kr/frt/bbs/type001/commonSelectBoardArticle.do?bbsId=BBSMSTR_000000000055&nttId=128138","note":"전국 시·도와 시·군·구"},
     {"label":"인천광역시 · 2026년 7월 행정체제 개편","url":"https://www.incheon.go.kr/goodmorning/GM010100/view?nttNo=2042590&srchPblicteIssnoCode=202607%3B","note":"제물포구·영종구·서해구·검단구 주소 개편"},
+    {"label":"연합뉴스 · 세대별 출생신고 이름","url":"https://www.yna.co.kr/view/AKR20250929078400505","note":"대법원 출생신고 통계로 본 세대별 이름 참고"},
     {"label":"국가법령정보센터 · 공직선거법","url":"https://www.law.go.kr/법령/공직선거법/제15조","note":"선거권 연령"}
   ],
   "copy": {
@@ -446,12 +514,12 @@ window.GAME_DB = {
       "name":"{name}의 인생","chapter":"인생의 단계","chapterCurrent":"현재 단계","grade":"{stage} {grade}학년","status":"나의 상태","statsDetail":"자세히 보기","dateHeading":"게임 시간",
       "clockRunning":"진행 중","clockPaused":"일시정지","clockChoice":"선택 대기","play":"진행","pause":"일시정지","step":"한 달 넘기기","speed":"배속","speedValue":"{speed}×",
       "monthProgress":"이번 달 진행률","space":"Space","escape":"Esc","keys":"키보드 단축키","keySpace":"진행 · 일시정지","keyEscape":"창 닫기",
-      "event":"이번 달 이야기","choose":"선택하기","pendingHint":"선택을 마치면 시간을 진행할 수 있어요.","quietTitle":"평온한 한 달","quiet":"이번 달에 하고 싶은 활동을 고를 수 있어요.",
+      "event":"이번 달 이야기","choose":"선택하기","pendingHint":"선택을 마치면 시간을 진행할 수 있어요.","quietTitle":"아직 도착한 이야기가 없어요","quiet":"시간을 진행하면 한 달 안에도 여러 이야기를 만날 수 있어요.",
       "activities":"이달의 활동","activitySlots":"{remaining}회 남음","activityAll":"전체 활동","activitiesA11y":"할 수 있는 활동","activityDone":"{name} 활동을 마쳤어요.",
       "personality":"성격과 성장","temperament":"MBTI 성향","talent":"계발한 능력","height":"키","heightValue":"{value}cm","career":"진로","careerLink":"진로 관리",
       "adulthood":"성인 계약 가능","schoolMoney":"용돈과 지출","monthMoney":"이달의 수입과 지출","balance":"보유 현금","cashSummary":"지금 쓸 수 있는 돈",
       "last":"최근 기록","viewAll":"모두 보기","activityIncome":"시간제 근로를 마쳤어요.","friendlyHint":"먼저 마음을 나눌 사람을 만나 보세요.",
-      "meet":"{person}와 알게 됐어요.","noneLog":"이달의 기록이 여기에 쌓여요.","newTerm":"새 학년","newTermDetail":"{school}으로 올라갔어요.",
+      "meet":"{withPerson} 알게 됐어요.","noneLog":"이달의 기록이 여기에 쌓여요.","newTerm":"새 학년","newTermDetail":"{school}으로 올라갔어요.",
       "started":"인생의 첫 달","startedDetail":"{place}에서 첫 등교를 맞이했어요.","newDistrict":"우리 동네의 새 주소","newDistrictDetail":"행정구역 개편으로 주소가 {place}로 바뀌었어요."
     },
     "relations":{
@@ -459,26 +527,42 @@ window.GAME_DB = {
       "groups":{"family":"가족","friends":"친구","mentor":"선생님","romance":"연애"},
       "roles":{"mother":"엄마","father":"아빠","grandparent":"할머니","sibling":"형제자매","teacher":"담임 선생님","friend":"친구","interest":"알아가는 사이","partner":"연인","spouse":"배우자","ex":"이전 연인","child":"자녀","grandchild":"손주"},
       "icons":{"mother":"heart","father":"heart","grandparent":"home","teacher":"book","friend":"users","interest":"heart","partner":"heart","spouse":"heart","ex":"heart","child":"sun","grandchild":"sparkles"},
-      "begin":"마음 전하기","break":"관계 정리","breakHeading":"관계를 정리할까요?","breakBody":"{person}와의 연애 또는 혼인 관계를 마쳐요.","marry":"혼인신고","planChild":"자녀 계획","waiting":"가족을 맞이할 준비 중","deceased":"고인",
-      "dating":"연애를 시작했어요","datingDetail":"{person}와 서로 마음을 확인했어요.","separated":"함께한 시간에 인사했어요","separatedDetail":"{person}와의 관계를 정리했어요.","married":"가족이 되었어요","marriedDetail":"{person}와 혼인신고를 마쳤어요.",
-      "childPlanLog":"아이를 맞이할 준비","born":"아이가 태어났어요","bornDetail":"{person}가 태어나 새로운 일상이 시작됐어요.","grandchild":"손주를 만났어요","grandchildDetail":"{person}가 가족에 찾아왔어요.",
-      "loss":"{person}와의 작별","lossDetail":"함께한 시간을 천천히 떠올렸어요.","actionDone":"{person}와 {action} 활동을 했어요.",
+      "begin":"마음 전하기","break":"관계 정리","breakHeading":"관계를 정리할까요?","breakBody":"{withPerson}의 연애 또는 혼인 관계를 마쳐요.","marry":"혼인신고","planChild":"자녀 계획","waiting":"가족을 맞이할 준비 중","deceased":"고인",
+      "dating":"연애를 시작했어요","datingDetail":"{withPerson} 서로 마음을 확인했어요.","separated":"함께한 시간에 인사했어요","separatedDetail":"{withPerson}의 관계를 정리했어요.","married":"가족이 되었어요","marriedDetail":"{withPerson} 혼인신고를 마쳤어요.",
+      "childPlanLog":"아이를 맞이할 준비","born":"아이가 태어났어요","bornDetail":"{subject} 태어나 새로운 일상이 시작됐어요.","grandchild":"손주를 만났어요","grandchildDetail":"{subject} 가족에 찾아왔어요.",
+      "loss":"{withPerson}의 작별","lossDetail":"함께한 시간을 천천히 떠올렸어요.","actionDone":"{withPerson} {action} 활동을 했어요.",
+      "namedPerson":"{role}({name})","eventRoles":{"interest":"지인","ex":"이전 연인"},"particles":{"subject":["가","이"],"withPerson":["와","과"],"object":["를","을"]},
+      "quickTitle":"나의 사람들과 시간 보내기","quickLink":"사람들과 활동","sharedBudget":"이달의 활동 {remaining}회 남음","use":"활동 {count}회","contactAction":"{person} · {action}","monthlyCost":"안부, 만남, 선물, 데이트는 이달의 활동을 사용해요.",
       "datingLock":"서로 가까워지고, 두 사람 모두 연애가 가능한 나이가 되면 선택할 수 있어요.","marriageLock":"두 사람 모두 성인이며 친밀도가 충분해야 해요."
     },
     "career":{
       "title":"진로 관리","schoolHint":"학교에서 키운 능력은 졸업 뒤 진학과 취업에 쓰여요.","jobs":"채용 공고","apply":"지원하기","wage":"세전 월급","hired":"새 일터의 첫날","hiredDetail":"{job}에서 일하기 시작했어요.","failed":"이번 채용은 다음 기회에","failedDetail":"{job} 지원 결과를 받았어요. 준비를 더 하거나 다른 공고에 지원할 수 있어요.",
       "requirements":"필요 능력 · {skill} {level} 이상","betterQualifications":"능력을 더 키우거나 관련 과정을 마치면 지원할 수 있어요.","applied":"이번 달 지원함","noOffers":"다음 달에 새 공고가 올라와요.","currentJob":"현재 직무","tenure":"근속 {months}개월",
+      "referral":"추천 채용 · {job}","referChance":"이 공고는 추천으로 지원 가능성이 높아져요.",
       "college":"진학과 직업 교육","enroll":"입학하기","tuition":"학기 등록금","graduation":"학업을 마쳤어요","graduationDetail":"{major} 과정을 마쳐 새로운 채용에 지원할 수 있어요.","enrolled":"진학했어요","enrolledDetail":"{major} 과정을 시작했어요.","educationWait":"개강하는 달에 신청할 수 있어요.","collegeRemaining":"수료까지 {months}개월",
       "freelance":"프리랜서 시작","freelanceLog":"독립해서 일하기로 했어요","freelanceDetail":"일감에 따라 수입이 달라져요.","quit":"현재 일 그만두기","quitConfirm":"현재 일을 그만둘까요?","quitBody":"이 일을 마치면 고정된 월급이 끝나요.","quitLog":"일터를 떠났어요","quitDetail":"{job}에서의 근무를 마쳤어요.",
       "retire":"은퇴하기","retireLog":"은퇴했어요","retireDetail":"일에 쓰던 시간을 이제 다르게 쓸 수 있어요.","retireConfirm":"은퇴할까요?","retireBody":"현재 일을 마치고 은퇴 생활을 시작해요.","pensionSince":"연금 가입 {months}개월","promotion":"급여가 올랐어요","promotionDetail":"성과와 근속을 반영해 월급이 인상됐어요."
     },
+    "impact":{
+      "cause":"이 이야기가 나온 이유","recent":"최근 선택의 결과","leads":"스탯에 따라 달라지는 이야기","possible":"등장 가능","needs":"조건 미달",
+      "progressStory":"이야기 확인 · 월 진행률 {value}%","resume":"선택 뒤 시간이 이어져요.","noChange":"스탯 변화 없음",
+      "atLeast":"{stat} {limit} 이상","atMost":"{stat} {limit} 이하","check":"{rule} · 현재 {value}","change":"{stat} {delta}",
+      "affinity":"친밀도","salary":"세전 월급 {delta}","career":"진로 · {value}","interest":"관심 분야 · {value}","track":"진학 방향 · {value}","partner":"관계 · {value}"
+    },
+    "automation":{
+      "title":"자동 활동","on":"켜짐","off":"꺼짐","monthly":"매달","switchLabel":"자동 활동 {state}","checkLabel":"{name} 매달 실행",
+      "intro":"시간을 진행하면 체크한 행동을 등록 순서대로 매달 한 번씩 시도해요. 이달에 이미 실행했다면 새로 체크한 행동은 다음 달부터 적용돼요.",
+      "empty":"활동이나 관계 행동 옆 ‘매달’을 체크하면 여기에 추가돼요.",
+      "manage":"자동 활동 내역","result":"{date} · 완료 {done}개 · 건너뜀 {skipped}개","completed":"완료","skipped":"건너뜀"
+    },
     "finances":{
-      "title":"자산과 생활비","realWon":"모든 금액은 2026년 구매력 기준이에요.","income":"이달 수입","expense":"이달 지출","net":"순자산","cash":"보유 현금","liquid":"금융자산","debt":"생활비 부족액","totalDebt":"총부채","monthNet":"이번 달 현금 흐름","ledger":"이달의 가계부","lastMonth":"지난달 가계부","emptyLedger":"아직 기록된 거래가 없어요.","trend":"최근 12개월 현금 흐름",
+      "title":"자산과 생활비","realWon":"모든 금액은 2026년 구매력 기준이에요.","income":"이달 수입","expense":"이달 지출","net":"순자산","cash":"보유 현금","liquid":"금융자산","debt":"생활비 부족액","totalDebt":"총부채","monthNet":"이번 달 현금 흐름","ledger":"이달의 가계부","lastMonth":"지난달 가계부","emptyLedger":"아직 기록된 거래가 없어요.","trend":"최근 12개월 현금 흐름","schoolBudget":"통학비와 준비물의 용돈 부담분을 기록해요.",
       "home":"주거","parentHome":"가족과 거주","rent":"월세","homeOwned":"자가","rentCatalog":"월세 계약","buyCatalog":"주택 매매","deposit":"보증금","rentPerMonth":"월 임대료","purchasePrice":"매매가","care":"월 관리비","principal":"주택담보대출 잔액","cashRequired":"초기 필요 현금","site":"지역 선택","property":"임대용 부동산","propertyIntro":"매입한 집의 시세와 월 임대료가 자산에 반영돼요.","propertyBuy":"임대 주택 매입","sell":"매도","sellCar":"차량 판매","sellProperty":"부동산 매도","loanPayment":"대출 월 상환액","mortgageLock":"현금 또는 소득이 대출·계약 조건에 부족해요.","homeUnlocked":"성인이 되면 월세 계약과 주택 매매를 할 수 있어요.","houseMove":"거주지를 옮겼어요","houseMoveDetail":"{place}에서 {home} 생활을 시작했어요.","inherited":"가족의 집을 이어받았어요","inheritedDetail":"오래 지냈던 가족의 집이 내 이름으로 바뀌었어요.","propertyBought":"임대 주택을 매입했어요","propertySold":"임대 주택을 매도했어요.",
       "car":"자동차","carNone":"대중교통 이용","carMarket":"차량 구매","carBuy":"구매하기","carPrice":"차량가","carCost":"월 유지비","carUnlocked":"성인이 되면 자동차를 구매할 수 있어요.","carBought":"차량을 구매했어요","carSold":"차량을 판매했어요.","resale":"예상 매각 대금","vehicleValue":"차량 가치",
       "stocks":"주식과 예금","stocksOpen":"투자 관리","savings":"예금 이자","stocksNone":"첫 투자를 선택해 보세요.","invest":"매수","divest":"전량 매도","investmentAmount":"투자할 금액","position":"평가액","return":"수익률","market":"시장 흐름","cashRate":"예금 이율 연 {rate}%","stocksUnlocked":"성인이 되면 금융자산과 임대 부동산을 운용할 수 있어요.","buyTrade":"{asset}를 매수했어요.","sellTrade":"{asset}를 매도했어요.","transaction":"예상 거래 비용","stockValue":"주식 평가액",
       "saleBody":"예상 매각 대금은 {amount}이에요.","investmentError":"최소 매수 금액과 보유 현금을 확인해 주세요.",
       "entries":{
+        "schoolSupplies":"학교 준비물",
         "allowance":"용돈","graduationGift":"졸업 축하금","familySupport":"가족 지원","labor":"근로소득","partTime":"시간제 근로소득","freelance":"사업·프리랜서소득","partner":"배우자 생활비 분담","childSupport":"아동수당","welfare":"생계 지원","unemployment":"구직급여","pensionIncome":"노령연금","severance":"퇴직급여","savings":"예금 이자","dividend":"주식 배당금","rentalIncome":"주택 임대소득","stockSale":"주식 매도","stockPurchase":"주식 매수","depositReturn":"보증금 반환","deposit":"보증금","homeSale":"주택 매도","homePurchase":"주택 계약금","propertySale":"임대 주택 매도","propertyPurchase":"임대 주택 매입","carSale":"자동차 판매","carPurchase":"자동차 구매","rent":"월세","maintenance":"관리비","utilities":"공과금","food":"식비","transit":"교통비","telecom":"통신비","leisure":"생활·여가비","healthcare":"의료비","nationalPension":"국민연금 보험료","healthInsurance":"건강보험료","longTerm":"장기요양보험료","employment":"고용보험료","incomeTax":"소득세·지방소득세","carInsurance":"자동차 보험료","carTax":"자동차세 월 지출분","carFuel":"주유비","carCare":"차량 정비비","homeTax":"보유세 월 지출분","mortgage":"주택담보대출 상환","moving":"이사 비용","children":"자녀 돌봄·생활비","tuition":"학기 등록금","business":"사업 경비","debtInterest":"생활비 부족액 이자","debtPayment":"생활비 부족액 상환","event":"이벤트 지출","activity":"활동 지출","relation":"관계 활동비","homeShare":"가족 공동생활비"
       }
     },

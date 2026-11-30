@@ -16,6 +16,7 @@
   const txt = (value, params) => e(fill(value, params));
   const n = value => number.format(value);
   const rates = new Intl.NumberFormat(D.meta.locale, { maximumFractionDigits: 3 });
+  const signed = new Intl.NumberFormat(D.meta.locale, { maximumFractionDigits: 2, signDisplay: "exceptZero" });
   const pct = value => fill(T.common.pct, { value: rates.format(value) });
   const entries = Object.entries;
 
@@ -278,7 +279,7 @@
   let speed = D.clock.defaultSpeed;
   let frame = 0;
   let lastFrame = 0;
-  let progress = 0;
+  let resumeAfterChoice = false;
 
   function clockMarkup() {
     const pending = G.nextEvent(game);
@@ -290,8 +291,8 @@
       </div>
       <div class="clock-buttons">
         <button class="button primary play-button" type="button" data-action="clock" id="play-toggle"></button>
-        ${pending && view !== "life" ? button(T.life.event, "navigate", { value: "life", end: "right", variant: "secondary step-button" }) :
-          button(T.life.step, "month", { glyph: "step", locked: pending ? T.life.pendingHint : "", variant: "secondary step-button" })}
+        ${pending ? button(T.life.event, "open", { value: "event", end: "right", variant: "secondary step-button" }) :
+          button(T.life.step, "month", { glyph: "step", variant: "secondary step-button" })}
         <div class="speed-list" role="group" aria-label="${e(T.life.speed)}">${D.clock.speeds.map(value => `<button type="button" data-action="speed" data-value="${value}" aria-pressed="${speed === value}">${txt(T.life.speedValue, { speed: value })}</button>`).join("")}</div>
       </div>
     </section>`;
@@ -300,8 +301,8 @@
   function syncProgress() {
     const meter = document.querySelector("#time-meter");
     if (!meter) return;
-    const value = Math.floor(progress * 100);
-    meter.style.setProperty("--progress", progress * 100 + "%");
+    const value = Math.floor(game.monthProgress * 100);
+    meter.style.setProperty("--progress", game.monthProgress * 100 + "%");
     if (meter.getAttribute("aria-valuenow") !== String(value)) meter.setAttribute("aria-valuenow", value);
   }
 
@@ -320,21 +321,39 @@
     syncProgress();
   }
 
-  function pauseClock() {
+  function pauseClock(save = true) {
+    const wasRunning = running;
     running = false;
     if (frame) cancelAnimationFrame(frame);
     frame = lastFrame = 0;
+    if (wasRunning && save) persist();
     syncClock();
   }
 
-  function advanceMonth() {
-    if (!game || !G.advance(game)) return false;
-    progress = 0;
+  function advanceTime(target) {
+    if (!game || game.dead) return;
+    const step = game.storyStep;
+    const routine = game.automation.last;
+    const event = G.progressEvents(game, target);
+    if (event) {
+      resumeAfterChoice = running;
+      pauseClock(false);
+      persist();
+      render();
+      openPanel("event");
+      return;
+    }
+    if (game.monthProgress < 1) {
+      if (step !== game.storyStep || routine !== game.automation.last) persist();
+      if (routine !== game.automation.last) render();
+      return;
+    }
+    if (!G.advance(game)) return;
     if (game.dead) {
       view = "life";
       montageIndex = 0;
     }
-    if (game.dead || G.nextEvent(game)) pauseClock();
+    if (game.dead) pauseClock(false);
     persist();
     render();
     if (game.dead) {
@@ -342,32 +361,45 @@
       window.scrollTo(0, 0);
       playMontage();
     }
-    return true;
   }
 
   function onFrame(time) {
     frame = 0;
     if (!running) return;
-    if (lastFrame) progress += Math.min(D.clock.maxFrameMs, time - lastFrame) * speed / D.clock.monthMs;
+    const previous = lastFrame;
     lastFrame = time;
-    if (progress >= 1 && !advanceMonth()) {
-      pauseClock();
-      return;
-    }
+    if (previous) advanceTime(game.monthProgress + Math.min(D.clock.maxFrameMs, time - previous) * speed / D.clock.monthMs);
     syncProgress();
     if (running) frame = requestAnimationFrame(onFrame);
   }
 
   function toggleClock() {
-    if (!game || game.dead || popup.open || G.nextEvent(game)) return;
+    if (!game || game.dead || popup.open) return;
+    if (G.nextEvent(game)) {
+      openPanel("event");
+      return;
+    }
     if (running) {
       pauseClock();
     } else {
-      running = true;
-      lastFrame = 0;
-      frame = requestAnimationFrame(onFrame);
-      syncClock();
+      startClock();
     }
+  }
+
+  function startClock() {
+    running = true;
+    lastFrame = 0;
+    frame = requestAnimationFrame(onFrame);
+    syncClock();
+  }
+
+  function resolveEvent(id, index) {
+    if (!G.choose(game, id, index)) return;
+    const remaining = G.nextEvent(game);
+    const resume = resumeAfterChoice && !remaining;
+    if (!remaining) resumeAfterChoice = false;
+    changed(true, { dismiss: panel?.type === "event" && !remaining });
+    if (resume) startClock();
   }
 
   function chapterRail() {
@@ -377,44 +409,144 @@
     ).join("")}</div>`;
   }
 
+  function meterLabel(item) {
+    if (item.type === "relation") return T.impact.affinity;
+    return (item.type === "skills" ? D.genes : D.stats)[item.key].label;
+  }
+
+  function effectBadges(changes, fallback = false) {
+    const visible = (changes ?? []).filter(item => Number(item.delta.toFixed(2)) !== 0);
+    if (!visible.length) return fallback ? `<span class="impact-empty">${e(T.impact.noChange)}</span>` : "";
+    return `<span class="impact-list">${visible.map(item => {
+      const beneficial = item.key === "stress" ? item.delta < 0 : item.delta > 0;
+      return `<span class="impact-tag ${beneficial ? "impact-gain" : "impact-loss"}">${txt(T.impact.change, {
+        stat: meterLabel(item), delta: signed.format(item.delta)
+      })}</span>`;
+    }).join("")}</span>`;
+  }
+
+  function conditionBadges(tests) {
+    if (!tests.length) return "";
+    return `<span class="impact-list">${tests.map(test => {
+      const rule = fill(test.atLeast ? T.impact.atLeast : T.impact.atMost, { stat: meterLabel(test), limit: n(test.limit) });
+      return `<span class="impact-tag ${test.met ? "impact-ready" : "impact-needs"}">${txt(T.impact.check, { rule, value: n(test.value) })}</span>`;
+    }).join("")}</span>`;
+  }
+
+  function eventContent(event) {
+    const { row, person, context, causes } = event;
+    return `<p class="event-description">${txt(row.description, context)}</p>
+      ${causes.length || row.reason ? `<div class="event-cause">
+        <strong>${labelIcon(T.impact.cause, "chart")}</strong>
+        ${row.reason ? `<p>${e(row.reason)}</p>` : ""}${conditionBadges(causes)}
+      </div>` : ""}
+      <div class="choices">${row.choices.map((choice, index) => {
+        const locked = G.choiceLock(game, choice, person);
+        return `<button type="button" class="choice" data-action="choose" data-value="${row.id}" data-extra="${index}" ${locked ? "disabled" : ""}>
+          <span class="choice-body"><strong>${e(choice.label)}</strong><small>${txt(choice.detail, context)}</small>
+            ${conditionBadges(G.conditions(game, choice.requires))}${effectBadges(G.effectChanges(game, choice.effects, choice.tags))}
+            ${locked !== T.impact.needs ? lockNote(locked) : ""}</span>
+          ${choice.cost ? `<span class="choice-cost">${won(choice.cost)}</span>` : ""}${icon(locked ? "lock" : "right", 18)}
+        </button>`;
+      }).join("")}</div>
+      <div class="hint">${labelIcon(resumeAfterChoice ? T.impact.resume : T.life.pendingHint, "info")}</div>`;
+  }
+
   function eventCard() {
     const event = G.nextEvent(game);
     if (!event) return `<section class="glass event-card quiet-card">
       ${heading(T.life.quietTitle, T.life.quiet, "sun", "gold")}
     </section>`;
-    const { row, person, context } = event;
+    const { row } = event;
     const category = D.categories[row.category];
     return `<section class="glass event-card" aria-labelledby="event-title">
       <div class="card-eyebrow"><span class="category-pill tone-${category.color}">${labelIcon(category.label, category.icon)}</span><span>${e(T.life.event)}</span></div>
-      <h2 id="event-title">${e(row.title)}</h2><p>${txt(row.description, context)}</p>
-      <div class="choices">${row.choices.map((choice, index) => {
-        const locked = G.choiceLock(game, choice, person);
-        return `<button type="button" class="choice" data-action="choose" data-value="${row.id}" data-extra="${index}" ${locked ? "disabled" : ""}>
-          <span class="choice-body"><strong>${e(choice.label)}</strong><small>${txt(choice.detail, context)}</small>${lockNote(locked)}</span>
-          ${choice.cost ? `<span class="choice-cost">${won(choice.cost)}</span>` : ""}${icon(locked ? "lock" : "right", 18)}
-        </button>`;
-      }).join("")}</div>
-      <div class="hint">${labelIcon(T.life.pendingHint, "info")}</div>
+      <h2 id="event-title">${e(row.title)}</h2>${eventContent(event)}
     </section>`;
+  }
+
+  function outcomeBadges(record) {
+    return `${effectBadges(record.changes)}
+      ${Object.keys(record.outcomes ?? {}).length ? `<span class="impact-list">${entries(record.outcomes).map(([key, value]) => {
+        const text = key === "referral" ? fill(T.career.referral, { job: value }) :
+          fill(T.impact[key], { value, delta: key === "salary" ? fill(T.common.won, { money: signed.format(value) }) : "" });
+        return `<span class="impact-tag impact-ready">${e(text)}</span>`;
+      }).join("")}</span>` : ""}`;
+  }
+
+  function latestOutcome() {
+    const record = game.decisions.at(-1);
+    if (!record) return "";
+    return `<section class="glass choice-outcome">
+      <div class="card-eyebrow">${labelIcon(T.impact.recent, "check")}<span>${e(G.dateText(G.dateAt(record.month)))}</span></div>
+      <h2>${e(record.title)}</h2><p>${e(record.detail)}</p>
+      ${outcomeBadges(record)}
+    </section>`;
+  }
+
+  function eventLeads() {
+    const leads = G.eventLeads(game);
+    if (!leads.length) return "";
+    return `<section class="glass side-card event-leads">
+      <div class="card-heading"><h2>${e(T.impact.leads)}</h2></div>
+      ${leads.map(lead => `<div class="lead-row">
+        <strong>${e(lead.title)}</strong><small class="subtle">${e(lead.distance > 0 ? T.impact.needs : T.impact.possible)}</small>
+        ${conditionBadges(lead.tests)}
+      </div>`).join("")}</section>`;
+  }
+
+  function automationCheck(kind, id, name, person = "") {
+    return `<label class="auto-check">
+      <input type="checkbox" data-recurring="${kind}" data-id="${id}" data-person="${person}" aria-label="${txt(T.automation.checkLabel, { name })}"
+        ${G.scheduled(game, kind, id, person) ? "checked" : ""} ${game.dead ? "disabled" : ""}>
+      <span>${e(T.automation.monthly)}</span>
+    </label>`;
+  }
+
+  function automationSummary(report) {
+    const skipped = report.steps.filter(item => item.reason).length;
+    return fill(T.automation.result, { date: G.dateText(G.dateAt(report.month)), done: report.steps.length - skipped, skipped });
+  }
+
+  function automationBar(showManage = true) {
+    if (game.dead) return "";
+    const { enabled, last } = game.automation;
+    const state = enabled ? T.automation.on : T.automation.off;
+    return `<div class="automation-bar">
+      <button class="auto-switch" type="button" data-action="toggle-automation" role="switch" aria-checked="${enabled}" aria-label="${e(T.automation.title)}">
+        <i aria-hidden="true"></i><span>${txt(T.automation.switchLabel, { state })}</span>
+      </button>
+      ${last ? `<small>${e(automationSummary(last))}</small>` : ""}
+      ${showManage ? button(T.automation.manage, "open", { value: "automation", variant: "text small", end: "right" }) : ""}
+    </div>`;
   }
 
   function activityCard(activity) {
     const cost = G.activityCost(game, activity);
     const locked = G.activityLock(game, activity);
-    return `<button type="button" class="activity-card" data-action="activity" data-value="${activity.id}" ${locked ? `disabled title="${e(locked)}"` : ""}>
-      ${tone(activity.icon, activity.color)}
-      <span class="activity-copy"><strong>${e(activity.name)}</strong><small>${e(activity.description)}</small></span>
-      ${cost ? `<span class="activity-price">${won(cost)}</span>` : ""}${icon(locked ? "lock" : "right", 16)}
-    </button>`;
+    const changes = G.effectChanges(game, activity.effects, activity.tags);
+    return `<div class="activity-tile">
+      <button type="button" class="activity-card" data-action="activity" data-value="${activity.id}" ${locked ? `disabled title="${e(locked)}"` : ""}>
+        ${tone(activity.icon, activity.color)}
+        <span class="activity-copy"><strong>${e(activity.name)}</strong><small>${e(activity.description)}</small>${effectBadges(changes, true)}</span>
+        ${icon(locked ? "lock" : "right", 16)}
+      </button>
+      <div class="activity-controls">
+        <span>${txt(T.relations.use, { count: R.activityUse })}${cost ? " · " + won(cost) : ""}</span>
+        ${automationCheck("activity", activity.id, activity.name)}
+      </div></div>`;
   }
 
   function activityList(limit = Infinity) {
-    return D.activities.filter(activity => G.eligible(game, activity.unlocked)).slice(0, limit).map(activityCard).join("");
+    const available = D.activities.filter(activity => G.eligible(game, activity.unlocked));
+    const priority = limit !== Infinity && G.schoolAt(game.elapsed) ? R.ui.schoolActivityOrder : [];
+    const ordered = [...priority.map(id => findId(available, id)).filter(Boolean), ...available.filter(row => !priority.includes(row.id))];
+    return ordered.slice(0, limit).map(activityCard).join("");
   }
 
   function statuses() {
     return entries(D.stats).map(([id, row]) => `<div class="stat-item tone-${row.color}">
-      <div>${icon(row.icon, 17)}<span>${e(row.label)}</span><strong>${n(Math.round(game.stats[id]))}</strong></div>
+      <div>${icon(row.icon, 17)}<span>${e(row.label)}</span><strong>${n(game.stats[id])}</strong></div>
       ${bar(game.stats[id], row.color, row.label)}
     </div>`).join("");
   }
@@ -431,15 +563,20 @@
     const totals = G.ledgerTotals(game.ledger);
     return `${lifeHero()}${clockMarkup()}${chapterRail()}
       <div class="life-grid"><div class="life-main">
-        ${eventCard()}
+        ${eventCard()}${latestOutcome()}
         <section class="glass activity-section">
           <div class="card-heading"><div><h2>${e(T.life.activities)}</h2><span class="subtle">${txt(T.life.activitySlots, { remaining: game.actions })}</span></div>
-            ${button(T.life.activityAll, "open", { value: "activities", variant: "small secondary", end: "right" })}</div>
+            <div class="activity-heading-buttons">
+              ${button(T.relations.quickLink, "quick-contacts", { glyph: "users", variant: "small secondary" })}
+              ${button(T.life.activityAll, "open", { value: "activities", variant: "small secondary", end: "right" })}
+            </div></div>
+          ${automationBar()}
           <div class="activity-grid">${activityList(R.ui.activityCards)}</div>
+          ${lifeContacts()}
         </section>
       </div><aside class="life-side">
         <section class="glass side-card"><div class="card-heading"><h2>${e(T.life.status)}</h2>${button(T.life.statsDetail, "open", { value: "stats", variant: "text small", end: "right" })}</div>
-          <div class="stat-list">${statuses()}</div></section>
+          <div class="stat-list">${statuses()}</div></section>${eventLeads()}
         <section class="glass side-card wallet-card"><div class="card-heading"><h2>${e(G.schoolAt(game.elapsed) ? T.life.schoolMoney : T.life.monthMoney)}</h2>
           <button type="button" class="icon-button quiet" data-action="navigate" data-value="finances" aria-label="${e(T.navigation.finances)}">${icon("right", 17)}</button></div>
           <small class="subtle">${e(T.life.balance)}</small><strong class="wallet-amount">${won(game.cash)}</strong>
@@ -468,13 +605,57 @@
     return ageTag(person.birth, person.dead ? G.dateAt(person.died) : game.date);
   }
 
+  function relationActions(person, { short = false, featured = false } = {}) {
+    if (person.dead || game.dead) return "";
+    const romantic = game.partner === person.id;
+    return `<div class="relation-actions">
+      ${entries(D.relationshipActions).filter(([id]) => {
+        if (id === "date" && !romantic) return false;
+        return !featured || id === "talk" || id === (romantic ? "date" : "hangout");
+      }).map(([id, action]) => {
+        const locked = G.relationLock(game, person, id);
+        const cost = G.activityCost(game, action);
+        const changes = G.relationChanges(game, person, action);
+        const title = fill(T.relations.contactAction, { person: person.name, action: action.label });
+        return `<div class="relation-action">
+          ${button(short ? action.short : action.label, "interact", {
+            value: id, extra: person.id, glyph: action.icon, locked, variant: "secondary small",
+            attrs: `aria-label="${e(title)}"`
+          })}
+          <div class="relation-action-cost"><span>${txt(T.relations.use, { count: R.activityUse })}${cost ? " · " + won(cost) : ""}</span>
+            ${automationCheck("relation", id, title, person.id)}</div>
+          ${effectBadges(changes)}
+        </div>`;
+      }).join("")}</div>`;
+  }
+
+  function sharedBudget() {
+    return `<span class="activity-budget">${labelIcon(fill(T.relations.sharedBudget, { remaining: game.actions }), "calendar")}</span>`;
+  }
+
+  function lifeContacts() {
+    const people = game.people.filter(person => !person.dead).sort((a, b) =>
+      Number(b.id === game.partner) - Number(a.id === game.partner) || b.touched - a.touched || b.since - a.since)
+      .slice(0, R.ui.quickContacts);
+    if (!people.length) return "";
+    return `<section class="life-contacts" id="life-contacts" tabindex="-1">
+      <div class="card-heading"><h3>${e(T.relations.quickTitle)}</h3>
+        ${button(T.life.viewAll, "navigate", { value: "relationships", variant: "text small", end: "right" })}</div>
+      <div class="life-contacts-grid">${people.map(person => `<div class="life-contact">
+        <div><strong>${e(G.personText(person).person)}</strong></div>
+        ${relationActions(person, { short: true, featured: true })}
+      </div>`).join("")}</div>
+    </section>`;
+  }
+
   function relationsScreen() {
     const p = T.relations;
     const selected = group === "all" ? game.people : game.people.filter(person => relationGroup(person) === group);
     const priority = ["spouse", "partner", "mother", "father", "grandparent", "child", "grandchild", "friend", "interest", "ex", "teacher"];
     const people = [...selected].sort((a, b) =>
       Number(a.dead) - Number(b.dead) || priority.indexOf(a.role) - priority.indexOf(b.role) || b.touched - a.touched);
-    return `${panelTitle(p.title, p.intro, "users")}
+    return `${panelTitle(p.title, p.monthlyCost, "users", !game.dead ? sharedBudget() : "")}
+      ${automationBar()}
       <div class="filter-row" role="group" aria-label="${e(p.title)}">
         ${pill(p.all, "relation-filter", "all", group === "all")}
         ${entries(p.groups).map(([id, label]) => pill(label, "relation-filter", id, group === id)).join("")}
@@ -487,6 +668,7 @@
             <div class="person-meta"><span>${e(p.roles[person.role])}</span>${relationAge(person)}${person.dead ? `<span>${e(p.deceased)}</span>` : ""}</div></div></div>
           <div class="affinity-head"><span>${e(p.affinity)}</span><strong>${n(Math.round(person.affinity))}</strong></div>
           ${bar(person.affinity, color, p.affinity)}
+          ${relationActions(person, { short: true })}
           ${button(T.life.statsDetail, "open", { value: "person", extra: person.id, end: "right", variant: "small secondary full" })}
         </article>`;
       }).join("")}</div>` : `<div class="glass empty-card">${heading(p.empty, T.life.friendlyHint, "users", "cyan")}</div>`}`;
@@ -567,6 +749,7 @@
           <section class="glass tool-card">
             <div class="card-heading">${heading(f.ledger, "", "history", "green")}${button(f.lastMonth, "open", { value: "last-ledger", variant: "text small", end: "right" })}</div>
             ${ledgerList(game.ledger)}
+            ${G.schoolAt(game.elapsed) ? `<p class="hint">${e(f.schoolBudget)}</p>` : ""}
             <div class="ledger-total">${textPair(f.monthNet, won(totals.net), moneyClass(totals.net))}
               ${textPair(f.debt, won(game.debt), game.debt ? "negative" : "")}
               ${game.debt ? `<p class="hint">${e(T.common.debtNotice)}</p>` : ""}</div>
@@ -607,7 +790,7 @@
             const date = G.dateAt(row.month);
             return `<li>${tone(category.icon, category.color)}
               <div><div class="timeline-meta"><span>${e(G.dateText(date))}</span>${ageTag(game.profile.birth, date)}<span>${e(category.label)}</span></div>
-                <h2>${e(row.title)}</h2>${row.detail ? `<p>${e(row.detail)}</p>` : ""}</div></li>`;
+                <h2>${e(row.title)}</h2>${row.detail ? `<p>${e(row.detail)}</p>` : ""}${outcomeBadges(row)}</div></li>`;
           }).join("")}</ol>` : `<p class="subtle">${e(j.empty)}</p>`}
           ${pages > 1 ? `<div class="pagination">
             ${button(j.historyPrev, "log-page", { value: -1, glyph: "left", variant: "small secondary", locked: logPage === 0 ? T.common.notAvailable : "" })}
@@ -765,7 +948,7 @@
 
   function activitiesPanel() {
     return { title: T.life.activities, glyph: "sparkles", wide: true,
-      body: `<p class="subtle">${txt(T.life.activitySlots, { remaining: game.actions })}</p>
+      body: `${sharedBudget()}${automationBar()}
       <div class="activity-grid all-activities">${activityList()}</div>` };
   }
 
@@ -775,21 +958,13 @@
     if (!person) return null;
     const romantic = game.partner === id;
     const living = !person.dead && !game.dead;
-    const actionCard = (action, row) => {
-      const locked = G.relationLock(game, person, action);
-      const price = G.activityCost(game, row);
-      return `<div class="personal-action">
-        ${button(row.label, "interact", { value: action, extra: id, glyph: row.icon, locked, variant: "secondary full" })}
-        ${price ? `<span class="subtle">${won(price)}</span>` : ""}${lockNote(locked)}</div>`;
-    };
     return {
       title: person.name, glyph: p.icons[person.role] ?? "users",
       body: `<div class="person-dialog-meta">
         <span class="filter-pill static">${e(p.roles[person.role])}</span>${relationAge(person)}
         ${person.dead ? `<span class="subtle">${e(p.deceased)}</span>` : ""}</div>
         <div class="affinity-head"><span>${e(p.affinity)}</span><strong>${n(Math.round(person.affinity))}</strong></div>${bar(person.affinity, "pink", p.affinity)}
-        ${living ? `<div class="personal-actions">${entries(D.relationshipActions).filter(([action]) => action !== "date" || romantic)
-          .map(([action, row]) => actionCard(action, row)).join("")}</div>
+        ${living ? `<div class="person-budget">${sharedBudget()}</div>${relationActions(person)}
           <div class="tool-buttons">
             ${G.canDate(game, person) ? button(p.begin, "interact", { value: "begin", extra: id, glyph: "heart", variant: "primary" }) : ""}
             ${G.canMarry(game, person) ? button(p.marry, "interact", { value: "marry", extra: id, glyph: "heart", variant: "primary" }) : ""}
@@ -812,6 +987,7 @@
       const need = fill(p.requirements, { skill: D.genes[row.skill].label, level: row.threshold });
       return `<article class="listing-card"><h4>${e(row.label)}</h4>
         ${textPair(p.wage, won(G.salary(game, id, 0, 0)))}<p class="subtle">${e(need)}</p>
+        ${G.referralFor(game) === id ? `<p class="referral-note">${e(p.referChance)}</p>` : ""}
         ${button(p.apply, "apply", { value: id, locked, variant: "primary small full" })}${lockNote(locked)}</article>`;
     });
     const colleges = entries(D.education.majors).map(([id, row]) => {
@@ -904,11 +1080,45 @@
       </div>` };
   }
 
+  function eventPanel() {
+    const event = G.nextEvent(game);
+    if (!event) return null;
+    const category = D.categories[event.row.category];
+    return {
+      title: event.row.title, glyph: category.icon, wide: true,
+      body: `<div class="card-eyebrow"><span class="category-pill tone-${category.color}">${labelIcon(category.label, category.icon)}</span>
+        <span>${event.at == null ? e(T.life.event) : txt(T.impact.progressStory, { value: Math.round(event.at * 100) })}</span></div>${eventContent(event)}`
+    };
+  }
+
+  function scheduledName(item) {
+    if (item.kind === "activity") return findId(D.activities, item.id)?.name ?? T.common.notAvailable;
+    const person = G.personById(game, item.person);
+    const action = D.relationshipActions[item.id]?.label;
+    return person && action ? fill(T.relations.contactAction, { person: G.personText(person).person, action }) : T.common.notAvailable;
+  }
+
+  function automationPanel() {
+    const p = T.automation;
+    const { items, last } = game.automation;
+    return {
+      title: p.title, glyph: "calendar",
+      body: `<p class="subtle">${e(p.intro)}</p>${automationBar(false)}
+        ${items.length ? `<ul class="routine-list">${items.map(item => `<li><strong>${e(scheduledName(item))}</strong>
+          ${automationCheck(item.kind, item.id, scheduledName(item), item.person)}</li>`).join("")}</ul>` :
+          `<p class="subtle">${e(p.empty)}</p>`}
+        ${last ? `<ul class="routine-list routine-results" aria-label="${e(automationSummary(last))}">${last.steps.map(item => `<li>
+          <strong>${e(scheduledName(item))}</strong><small>${item.reason ? e(p.skipped + " · " + item.reason) : e(p.completed)}</small></li>`).join("")}</ul>` : ""}`
+    };
+  }
+
   function panelContents() {
     switch (panel.type) {
       case "settings": return settingsPanel();
       case "stats": return statsPanel();
       case "activities": return activitiesPanel();
+      case "event": return eventPanel();
+      case "automation": return automationPanel();
       case "person": return personPanel(panel.person);
       case "career": return careerPanel();
       case "home":
@@ -945,6 +1155,7 @@
 
   function openPanel(type, argument) {
     if (!game && type !== "settings") return;
+    if (type === "event" && !G.nextEvent(game)) return;
     if (["home", "property", "car", "stocks"].includes(type) && (!G.adult(game) || game.dead)) return;
     if (!popup.open) previousFocus = focusedAction(document.activeElement);
     pauseClock();
@@ -1044,7 +1255,7 @@
     game = null;
     draft = newDraft();
     view = "life";
-    progress = 0;
+    resumeAfterChoice = false;
     speed = D.clock.defaultSpeed;
     group = logFilter = "all";
     logPage = montageIndex = 0;
@@ -1119,16 +1330,26 @@
     open: openPanel,
     close: () => closePanel(),
     clock: toggleClock,
-    month: () => { pauseClock(); advanceMonth(); },
+    month: () => { pauseClock(false); advanceTime(1); },
     speed: value => { if (D.clock.speeds.includes(Number(value))) { speed = Number(value); syncClock(); } },
-    choose: (id, index) => changed(G.choose(game, id, Number(index))),
+    choose: (id, index) => resolveEvent(id, Number(index)),
+    "toggle-automation": () => changed(G.toggleAutomation(game)),
+    "quick-contacts": () => {
+      const section = document.querySelector("#life-contacts");
+      section?.scrollIntoView({ block: "start" });
+      section?.focus({ preventScroll: true });
+    },
     activity: id => {
       const name = findId(D.activities, id)?.name;
       changed(G.doActivity(game, id), { message: fill(T.life.activityDone, { name }) });
     },
-    interact: (id, person) => changed(G.interact(game, person, id)),
+    interact: (id, person) => {
+      const repeated = D.relationshipActions[id];
+      const message = repeated ? fill(T.relations.actionDone, { ...G.personText(G.personById(game, person)), action: repeated.label }) : undefined;
+      changed(G.interact(game, person, id), { message });
+    },
     separate: id => confirmOperation(T.relations.breakHeading,
-      fill(T.relations.breakBody, { person: G.personById(game, id)?.name }), () => changed(G.interact(game, id, "separate"), { dismiss: true })),
+      fill(T.relations.breakBody, G.personText(G.personById(game, id))), () => changed(G.interact(game, id, "separate"), { dismiss: true })),
     "relation-filter": value => { group = value; render(); },
     "log-filter": value => { logFilter = value; logPage = 0; render(); },
     "log-page": value => { logPage = Math.max(0, logPage + Number(value)); render(); },
@@ -1195,8 +1416,6 @@
     if (event.target.closest?.("input,select,textarea,[contenteditable]")) return;
     event.preventDefault();
     if (game.dead && view === "life") actions.montage();
-    else if (G.nextEvent(game) && view !== "life") navigate("life");
-    else if (G.nextEvent(game)) app.querySelector(".choice:not(:disabled)")?.focus();
     else toggleClock();
   });
 
@@ -1207,6 +1426,15 @@
 
   document.addEventListener("change", event => {
     const field = event.target;
+    if (field.dataset.recurring) {
+      const { recurring, id, person } = field.dataset;
+      if (changed(G.setScheduled(game, recurring, id, person, field.checked))) {
+        const root = popup.open ? popup : app;
+        [...root.querySelectorAll("input[data-recurring]")].find(input =>
+          input.dataset.recurring === recurring && input.dataset.id === id && input.dataset.person === person)?.focus({ preventScroll: true });
+      }
+      return;
+    }
     const form = field.closest?.("#profile-form");
     if (form && field.name === "region") {
       draft.region = field.value;
@@ -1273,7 +1501,7 @@
     if (event.key !== D.meta.saveKey) return;
     const updated = G.restore(event.newValue);
     if (!updated && event.newValue) return;
-    pauseClock();
+    pauseClock(false);
     stopMontage();
     closePanel(false);
     if (!updated || updated.lifeId !== game?.lifeId) {
@@ -1281,7 +1509,7 @@
       montageIndex = 0;
     }
     game = updated;
-    progress = 0;
+    resumeAfterChoice = false;
     render();
   });
 

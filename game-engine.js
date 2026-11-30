@@ -5,6 +5,8 @@
   const { calendar: C, rules: R, economy: E, education: Q, copy: T } = D;
   const F = R.friendship;
   const H = R.hiring;
+  const N = R.naming;
+  const W = R.eventTiming.windows;
   const entries = Object.entries;
   const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
   const fill = (value, parameters = {}) => value.replace(/\{(\w+)\}/g, (_, key) => parameters[key] ?? "");
@@ -108,25 +110,95 @@
   const parents = s => s.people.filter(person => living(person) && (person.role === "mother" || person.role === "father"));
   const kids = s => s.people.filter(person => person.role === "child");
   const friends = s => s.people.filter(person => living(person) && ["friend", "interest", "ex"].includes(person.role));
-  const grownChild = s => kids(s).find(person => living(person) && !person.independent && ageOf(s, person).full >= C.majority);
+  const youngChildren = s => kids(s).filter(person => living(person) && ageOf(s, person).full < F.childCareAge);
+  const grownChild = s => kids(s).find(person => living(person) && !person.independent && ageOf(s, person).full >= F.childIndependenceAge);
   const grandchildParent = s => kids(s).find(person => living(person) && person.independent && !person.hasChild &&
     ageOf(s, person).full >= F.grandchildParentAge && person.affinity >= F.grandchildMin);
   const canPlanChild = s => isMarried(s) && adult(s) && ageOf(s).full < F.childPlanUntil && s.childDue === null &&
     (!kids(s).length || s.elapsed - kids(s).at(-1).arrived >= F.childMinMonths);
 
+  function surnameOf(name) {
+    if (!/^[가-힣]{2,}/.test(name)) return null;
+    return N.compoundSurnames.find(surname => name.startsWith(surname) && name.length > surname.length) ?? name[0];
+  }
+
+  const cohortFor = year => N.cohorts.findLast(band => year >= band.from);
+  const hasFinal = word => {
+    const code = word.charCodeAt(word.length - 1);
+    return code >= 0xac00 && code <= 0xd7a3 && (code - 0xac00) % 28 !== 0;
+  };
+
+  function personText(person) {
+    if (!person) return {};
+    const role = T.relations.eventRoles[person.role] ?? T.relations.roles[person.role];
+    const label = fill(T.relations.namedPerson, { role, name: person.name });
+    const index = Number(hasFinal(role));
+    return {
+      person: label,
+      ...Object.fromEntries(entries(T.relations.particles).map(([key, pair]) => [key, label + pair[index]]))
+    };
+  }
+
+  function npcName(source, cohort, sex, taken, preferred) {
+    const surnames = entries(N.surnameWeights);
+    const surname = preferred ?? weighted(source, surnames, row => row[1])[0];
+    const forSurname = last => cohort[sex].map(given => last + given).filter(name => !taken.has(name));
+    const available = forSurname(surname);
+    return pick(source, available.length ? available : surnames.flatMap(([last]) => forSurname(last)));
+  }
+
+  function upgradeNames(s) {
+    if (s.namingVersion === N.version) return;
+    const source = randomState(s.seed);
+    const counts = new Map();
+    for (const person of s.people) counts.set(person.name, (counts.get(person.name) ?? 0) + 1);
+    const taken = new Set([s.profile.name, ...counts.keys()]);
+    const renamed = new Map();
+    for (const person of s.people) {
+      const old = person.name;
+      const bare = old.split(" ")[0];
+      const surname = surnameOf(bare);
+      const cohort = cohortFor(person.birth.year);
+      const given = bare.slice(surname?.length ?? 0);
+      const sex = N.roleSex[person.role] ?? N.sexes.find(key => cohort[key].includes(given)) ?? pick(source, N.sexes);
+      const familySurname = ["father", "child"].includes(person.role) ? surnameOf(s.profile.name) : null;
+      person.sex = sex;
+      person.name = cohort[sex].includes(given) && (!familySurname || familySurname === surname) ?
+        bare : npcName(source, cohort, sex, taken, familySurname);
+      taken.add(person.name);
+      if (old !== person.name && old !== s.profile.name && counts.get(old) === 1) renamed.set(old, person.name);
+    }
+    if (renamed.size) {
+      const names = [...renamed.keys()].sort((a, b) => b.length - a.length)
+        .map(name => name.replace(/[.*+?^\${}()|[\]\\]/g, "\\$&"));
+      const pattern = new RegExp("(" + names.join("|") + ")([가이와과를을])?", "g");
+      const rewrite = text => text.replace(pattern, (_, old, suffix) => {
+        const name = renamed.get(old);
+        const pair = Object.values(T.relations.particles).find(item => item.includes(suffix));
+        return name + (pair?.[Number(hasFinal(name))] ?? "");
+      });
+      for (const record of new Set([...s.history, ...s.memories, ...s.decisions])) {
+        record.title = rewrite(record.title);
+        record.detail = rewrite(record.detail);
+      }
+    }
+    s.namingVersion = N.version;
+  }
+
   function contact(s, role, options = {}) {
     const age = ageOf(s).year;
     const config = R.initialRelationships.find(row => row.role === role);
-    const names = role === "teacher" ? R.teachers : D.rules.npcNames;
-    const unique = names.filter(name => !s.people.some(person => person.name === name) && s.profile.name !== name);
     const inferredAge = options.age ?? (options.peer ? age : age + Math.round(between(s, F.adultAgeOffset)));
     const ageYear = options.adult ? Math.max(C.majority + 1, inferredAge) : inferredAge;
     const year = s.date.year - ageYear;
     const month = Math.floor(random(s) * C.months) + 1;
     const day = Math.floor(random(s) * daysIn(year, month)) + 1;
+    const birth = options.birth ?? { year, month, day };
+    const sex = N.roleSex[role] ?? pick(s, N.sexes);
+    const surname = role === "father" ? surnameOf(s.profile.name) : options.surname;
+    const name = npcName(s, cohortFor(birth.year), sex, new Set([s.profile.name, ...s.people.map(person => person.name)]), surname);
     const person = {
-      id: "p" + (++s.personSeq), role, name: options.name ?? pick(s, unique.length ? unique : names),
-      birth: options.birth ?? { year, month, day }, affinity: options.affinity ?? config?.affinity ?? F.new,
+      id: "p" + (++s.personSeq), role, name, sex, birth, affinity: options.affinity ?? config?.affinity ?? F.new,
       since: s.elapsed, touched: s.elapsed, arrived: s.elapsed, independent: false, hasChild: false,
       lifespan: Math.round(between(s, F.parentLife)), dead: false
     };
@@ -176,7 +248,8 @@
       people: [], personSeq: 0, teacher: null, partner: null, childDue: null,
       civic: 0, votes: 0, policy: null, pensionPaid: 0, pensionMonths: 0,
       monthsWorked: 0, choiceCount: 0, logSeq: 0, history: [], memories: [], decisions: [],
-      flags: {}, lastOffered: {}, lastRandom: 0, queue: [], dead: false
+      flags: {}, lastOffered: {}, queue: [], monthProgress: 0, storyStep: 0, dead: false,
+      namingVersion: N.version, automation: { enabled: false, items: [], last: null }
     };
     for (const [index, row] of R.initialRelationships.entries()) {
       const age = row.age === "grandparent" ? F.grandparentAge : F.parentAge[index];
@@ -184,7 +257,6 @@
     }
     teacher(s);
     log(s, "school", T.life.started, fill(T.life.startedDetail, { place: placeText(s.location) }));
-    collectEvents(s);
     return s;
   }
 
@@ -197,19 +269,65 @@
     return tags.reduce((total, tag) => total + Number(trait.fit.includes(tag)) - Number(trait.strain.includes(tag)), 0);
   }
 
-  function adjustStats(s, changes, tags) {
-    for (const [key, amount] of entries(changes ?? {})) s.stats[key] = maxStat(s.stats[key] + amount);
+  function nextStats(s, changes, tags, current = s.stats) {
+    const stats = { ...current };
+    for (const [key, amount] of entries(changes ?? {})) stats[key] = maxStat(stats[key] + amount);
     if (tags?.length) {
       const fit = matches(s, tags);
-      s.stats.stress = maxStat(s.stats.stress - fit * R.traitStress);
-      s.stats.happiness = maxStat(s.stats.happiness + fit * R.traitHappiness);
+      stats.stress = maxStat(stats.stress - fit * R.traitStress);
+      stats.happiness = maxStat(stats.happiness + fit * R.traitHappiness);
     }
+    return stats;
+  }
+
+  function adjustStats(s, changes, tags) {
+    s.stats = nextStats(s, changes, tags);
+  }
+
+  function nextSkill(s, key, amount, current = s.skills[key]) {
+    const nature = (s.profile.genes[key] / R.statMax - 0.5) * R.skillGainGene;
+    const style = (personality(s).skills[key] ?? 0) * R.skillGainTrait;
+    return maxStat(current + amount * (1 + nature + style));
   }
 
   function learn(s, key, amount) {
-    const nature = (s.profile.genes[key] / R.statMax - 0.5) * R.skillGainGene;
-    const style = (personality(s).skills[key] ?? 0) * R.skillGainTrait;
-    s.skills[key] = maxStat(s.skills[key] + amount * (1 + nature + style));
+    s.skills[key] = nextSkill(s, key, amount);
+  }
+
+  function practiceEffects(s, effects) {
+    const practice = entries(effects.skills ?? {});
+    const identity = effects.identity ?? s.identity;
+    const enrollment = s.career.enrollment;
+    const job = findId(D.jobs, s.career.job?.id);
+    if (effects.identityPractice && identity) practice.push([identity, R.practice]);
+    if (effects.trackPractice) {
+      for (const key of Q.trackSkills[effects.track ?? s.track]) practice.push([key, R.practice]);
+    }
+    if (effects.majorPractice && enrollment) practice.push([majorSkill(s, enrollment.id), R.practice]);
+    if (effects.jobPractice && job) practice.push([job.skill, R.practice]);
+    return practice;
+  }
+
+  const copyMeters = s => ({ stats: { ...s.stats }, skills: { ...s.skills } });
+
+  function meterChanges(before, after) {
+    const changes = [];
+    for (const type of ["stats", "skills"]) {
+      for (const [key, value] of entries(after[type])) {
+        const delta = value - before[type][key];
+        if (delta) changes.push({ type, key, delta });
+      }
+    }
+    return changes;
+  }
+
+  function effectChanges(s, effects = {}, tags) {
+    const before = copyMeters(s);
+    let stats = nextStats(s, effects.stats, tags);
+    const skills = { ...s.skills };
+    for (const [key, amount] of practiceEffects(s, effects)) skills[key] = nextSkill(s, key, amount, skills[key]);
+    if (effects.grandchild) stats = nextStats(s, R.grandchildStats, undefined, stats);
+    return meterChanges(before, { stats, skills });
   }
 
   function height(s) {
@@ -467,8 +585,9 @@
     const family = findId(R.families, s.profile.family);
     const age = ageOf(s);
     const job = s.career.job;
-    if (schoolAt(s.elapsed)) {
-      receive(s, "allowance", family.allowance * (age.year >= R.teenYears ? R.teenAllowance : 1));
+    const school = schoolAt(s.elapsed);
+    if (school) {
+      receive(s, "allowance", family.allowance * E.schoolBudget[school.id].allowance);
     } else if (!job && age.full < C.majority + R.adultSupportEnd && s.career.path !== "freelance" && parents(s).length) {
       receive(s, "familySupport", family.support);
     }
@@ -522,7 +641,13 @@
     const winter = C.winter.includes(s.date.month);
     const summer = C.summer.includes(s.date.month);
     if (school) {
-      bill(s, "transit", base.schoolTransit * region.cost);
+      const budget = E.schoolBudget;
+      const stage = budget[school.id];
+      const transit = stage.transit * region.cost;
+      const supplies = stage.supplies * region.cost * (C.terms.includes(s.date.month) ? budget.termSupplyFactor : 1);
+      const portion = Math.min(1, (s.ledger.allowance ?? 0) * budget.pocketShare / (transit + supplies));
+      bill(s, "transit", transit * portion);
+      bill(s, "schoolSupplies", supplies * portion);
     } else {
       const car = findId(E.cars, s.car?.model);
       bill(s, "transit", base.transit * region.cost * (car ? E.carTransit : 1) * policyFactor(s, "transit"));
@@ -623,7 +748,10 @@
     return Math.round(Q.majors[id].tuition * (1 - rate));
   }
 
-  const transitionPending = s => s.queue.some(offer => offer.id === Q.transitionEvent);
+  function transitionPending(s) {
+    const event = findId(D.events, Q.transitionEvent);
+    return s.elapsed === event.at && (s.lastOffered[event.id] !== s.elapsed || s.queue.some(offer => offer.id === event.id));
+  }
 
   function enrollmentLock(s, id) {
     if (transitionPending(s)) return T.life.pendingHint;
@@ -664,6 +792,17 @@
       (job.education?.some(id => s.career.credentials.includes(id)) && s.skills[job.skill] >= job.threshold * H.educationReduction);
   }
 
+  const referralJobs = s => D.jobs.filter(job => job.id !== s.career.job?.id && jobQualified(s, job));
+  const referralFor = s => s.career.referral?.until > s.elapsed ? s.career.referral.id : null;
+
+  function referJob(s) {
+    const listing = pick(s, referralJobs(s));
+    if (!listing) return;
+    s.career.referral = { id: listing.id, until: s.elapsed + H.referralMonths };
+    s.offers = [listing.id, ...s.offers.filter(id => id !== listing.id)].slice(0, R.maxOffers);
+    s.applied = s.applied.filter(id => id !== listing.id);
+  }
+
   function jobLock(s, id) {
     if (transitionPending(s)) return T.life.pendingHint;
     const row = findId(D.jobs, id);
@@ -679,7 +818,8 @@
     if (schoolAt(s.elapsed)) return;
     const candidates = D.jobs.filter(job => job.id !== s.career.job?.id);
     const available = candidates.filter(job => jobQualified(s, job));
-    s.offers = (available.length ? [pick(s, available).id] : []);
+    const referred = available.find(job => job.id === referralFor(s));
+    s.offers = referred ? [referred.id] : available.length ? [pick(s, available).id] : [];
     if (s.elapsed <= C.stages.reduce((sum, row) => sum + row.years * C.months, 0) + R.firstOfferMonths &&
         !s.offers.includes(E.partnerJob)) s.offers.push(E.partnerJob);
     while (s.offers.length < Math.min(candidates.length, R.maxOffers)) {
@@ -694,7 +834,8 @@
     s.applied.push(id);
     const chance = H.chanceBase + (s.skills[row.skill] - row.threshold) * H.skillWeight +
       Math.min(s.monthsWorked / C.months, H.experienceCap) * H.experienceWeight +
-      (D.regions[s.location.region].jobs - 1) * H.regionWeight + matches(s, row.tags) * H.traitWeight;
+      (D.regions[s.location.region].jobs - 1) * H.regionWeight + matches(s, row.tags) * H.traitWeight +
+      (referralFor(s) === id ? H.referralBonus : 0);
     if (random(s) > clamp(chance, H.chanceFloor, H.chanceCeiling)) {
       log(s, "career", T.career.failed, fill(T.career.failedDetail, { job: row.label }));
       return "rejected";
@@ -760,7 +901,7 @@
       return person;
     }
     const person = contact(s, role, { peer: Boolean(school), adult: !school && adult(s) });
-    log(s, "friend", fill(T.life.meet, { person: person.name }));
+    log(s, "friend", fill(T.life.meet, personText(person)));
     return person;
   }
 
@@ -772,10 +913,11 @@
 
   function datePerson(s, person, threshold) {
     if (!canDate(s, person, threshold)) return false;
+    const context = personText(person);
     s.partner = person.id;
     person.role = "partner";
     person.touched = s.elapsed;
-    log(s, "romance", T.relations.dating, fill(T.relations.datingDetail, { person: person.name }), true);
+    log(s, "romance", T.relations.dating, fill(T.relations.datingDetail, context), true);
     return true;
   }
 
@@ -786,17 +928,19 @@
 
   function marry(s, person) {
     if (!canMarry(s, person)) return false;
+    const context = personText(person);
     person.role = "spouse";
-    log(s, "romance", T.relations.married, fill(T.relations.marriedDetail, { person: person.name }), true);
+    log(s, "romance", T.relations.married, fill(T.relations.marriedDetail, context), true);
     return true;
   }
 
   function separate(s, person) {
     if (!living(person) || s.partner !== person.id) return false;
+    const context = personText(person);
     s.partner = null;
     person.role = "ex";
     person.affinity = Math.max(F.min, Math.min(person.affinity, F.active));
-    log(s, "romance", T.relations.separated, fill(T.relations.separatedDetail, { person: person.name }), true);
+    log(s, "romance", T.relations.separated, fill(T.relations.separatedDetail, context), true);
     return true;
   }
 
@@ -809,13 +953,13 @@
 
   function birth(s, parent) {
     const isGrandchild = Boolean(parent);
-    const available = R.childNames.filter(name => !s.people.some(person => person.name === name) && s.profile.name !== name);
+    const surname = surnameOf(parent?.name ?? s.profile.name);
     const person = contact(s, isGrandchild ? "grandchild" : "child", {
-      age: 0, birth: { ...s.date }, name: pick(s, available.length ? available : R.childNames), affinity: F.family
+      age: 0, birth: { ...s.date }, surname, affinity: F.family
     });
     if (parent) parent.hasChild = true;
     const detail = isGrandchild ? T.relations.grandchildDetail : T.relations.bornDetail;
-    log(s, "family", isGrandchild ? T.relations.grandchild : T.relations.born, fill(detail, { person: person.name }), true);
+    log(s, "family", isGrandchild ? T.relations.grandchild : T.relations.born, fill(detail, personText(person)), true);
     adjustStats(s, isGrandchild ? R.grandchildStats : R.birthStats);
   }
 
@@ -839,7 +983,7 @@
         if (active === person) s.partner = null;
         if (active === person || familyRoles.includes(person.role)) {
           adjustStats(s, R.griefStats);
-          log(s, "family", fill(T.relations.loss, { person: person.name }), T.relations.lossDetail, true);
+          log(s, "family", fill(T.relations.loss, personText(person)), T.relations.lossDetail, true);
         }
         continue;
       }
@@ -869,7 +1013,15 @@
     return options.sort((a, b) => toMonth(a) - toMonth(b))[0];
   }
 
-  function eligible(s, rule = {}) {
+  function conditions(s, rule = {}) {
+    return [
+      ...entries(rule.statMin ?? {}).map(([key, limit]) => ({ type: "stats", key, limit, atLeast: true, value: s.stats[key] })),
+      ...entries(rule.statMax ?? {}).map(([key, limit]) => ({ type: "stats", key, limit, atLeast: false, value: s.stats[key] })),
+      ...entries(rule.skillMin ?? {}).map(([key, limit]) => ({ type: "skills", key, limit, atLeast: true, value: s.skills[key] }))
+    ].map(test => ({ ...test, met: test.atLeast ? test.value >= test.limit : test.value <= test.limit }));
+  }
+
+  function eligible(s, rule = {}, checkMeters = true) {
     const age = ageOf(s);
     const school = schoolAt(s.elapsed);
     const partner = partnerOf(s);
@@ -882,6 +1034,7 @@
     if (rule.fullMin && age.full < rule.fullMin || rule.fullMax && age.full > rule.fullMax) return false;
     if (rule.months && !rule.months.includes(s.date.month)) return false;
     if (rule.noFlags?.some(flag => s.flags[flag])) return false;
+    if (rule.flags?.some(flag => !s.flags[flag])) return false;
     if (rule.career && !rule.career.includes(s.career.path)) return false;
     if (rule.jobMonthsMin && (s.career.job?.months ?? 0) < rule.jobMonthsMin) return false;
     if (rule.hasPartner !== undefined && Boolean(partner) !== rule.hasPartner) return false;
@@ -895,11 +1048,12 @@
     if (rule.canPlanChild && !canPlanChild(s)) return false;
     if (rule.grownChild && !grownChild(s)) return false;
     if (rule.grandchildReady && !grandchildParent(s)) return false;
-    if (rule.hasChild && !kids(s).some(person => living(person) && !person.independent)) return false;
+    if (rule.hasYoungChild && !youngChildren(s).length) return false;
     if (rule.retired !== undefined && (s.career.path === "retired") !== rule.retired) return false;
     if (rule.renting && s.home.type !== "rent") return false;
     if (rule.regime && s.market.regime !== rule.regime) return false;
-    if (rule.statMin && entries(rule.statMin).some(([id, value]) => s.stats[id] < value)) return false;
+    if (rule.jobReferralReady && !referralJobs(s).length) return false;
+    if (checkMeters && conditions(s, rule).some(test => !test.met)) return false;
     return !rule.collegeReady || Boolean(bestMajor(s));
   }
 
@@ -917,40 +1071,72 @@
     if (context === "friend") return pick(s, friends(s));
     if (context === "parent") return pick(s, parents(s));
     if (context === "grandparent") return s.people.find(person => living(person) && person.role === "grandparent");
-    if (context === "child") return pick(s, kids(s).filter(person => living(person) && !person.independent));
+    if (context === "child") return pick(s, youngChildren(s));
     if (context === "grownChild") return grownChild(s);
     if (context === "grandchildParent") return grandchildParent(s);
     return null;
   }
 
-  function addEvent(s, event, election) {
-    if (s.queue.length >= R.maxOffers) return false;
+  function eventAvailable(s, event, checkMeters = true) {
     const previous = s.lastOffered[event.id];
     if (previous !== undefined && (event.auto === "election" ? s.elapsed === previous : !event.repeat || s.elapsed - previous < event.repeat)) {
       return false;
     }
-    if (!eligible(s, event.when)) return false;
+    return eligible(s, event.when, checkMeters);
+  }
+
+  function addEvent(s, event, at, election) {
     const person = eventPerson(s, event.context);
     if (event.context && !person) return false;
     s.lastOffered[event.id] = s.elapsed;
-    s.queue.push({ id: event.id, person: person?.id ?? null, election: election?.label ?? "" });
+    s.queue.push({ id: event.id, person: person?.id ?? null, election: election?.label ?? "", at, causes: conditions(s, event.when) });
     return true;
   }
 
-  function collectEvents(s) {
+  function offerAt(s, window) {
     const currentElection = electionNow(s);
-    for (const row of D.events) {
-      if (row.at === s.elapsed || row.auto === true || (row.auto === "election" && currentElection)) addEvent(s, row, currentElection);
+    const scheduled = D.events.filter(row => row.at === s.elapsed || row.auto === true || (row.auto === "election" && currentElection));
+    const priority = row => row.at === s.elapsed ? 0 : row.auto === "election" ? 1 : 2;
+    for (const row of scheduled.sort((a, b) => priority(a) - priority(b))) {
+      if (eventAvailable(s, row) && addEvent(s, row, window.at, currentElection)) return;
     }
-    if (s.queue.length || s.elapsed - s.lastRandom < R.randomQuietMonths || random(s) > R.randomChance) return;
-    const pool = D.events.filter(row => row.weight && eligible(s, row.when) &&
-      (s.lastOffered[row.id] === undefined || (row.repeat && s.elapsed - s.lastOffered[row.id] >= row.repeat)));
+    const chance = s.elapsed < R.eventTiming.warmupMonths ? window.warmupChance : window.chance;
+    if (random(s) >= chance) return;
+    const pool = D.events.filter(row => row.weight && eventAvailable(s, row));
     if (!pool.length) return;
     const row = weighted(s, pool, event => {
       const tags = [...new Set(event.choices.flatMap(choice => choice.tags ?? []))];
-      return event.weight * (1 + Math.max(0, matches(s, tags)) * R.eventWeightTrait);
+      return event.weight * (1 + Math.max(0, matches(s, tags)) * R.eventWeightTrait) *
+        (event.lead ? R.eventTiming.reactiveWeight : 1);
     });
-    if (addEvent(s, row)) s.lastRandom = s.elapsed;
+    addEvent(s, row, window.at);
+  }
+
+  function progressEvents(s, progress) {
+    if (s.dead) return null;
+    const pending = nextEvent(s);
+    if (pending) return pending;
+    const target = clamp(progress, s.monthProgress, 1);
+    if (target > s.monthProgress) runAutomation(s);
+    while (W[s.storyStep]?.at <= target) {
+      const window = W[s.storyStep++];
+      offerAt(s, window);
+      if (s.queue.length) {
+        s.monthProgress = window.at;
+        return nextEvent(s);
+      }
+    }
+    s.monthProgress = target;
+    return null;
+  }
+
+  function eventLeads(s) {
+    return D.events.filter(row => row.lead && eventAvailable(s, row, false)).map(row => {
+      const tests = conditions(s, row.when);
+      const distance = tests.reduce((sum, test) => sum + (test.met ? 0 : Math.abs(test.limit - test.value)), 0);
+      return { title: row.title, category: row.category, tests, distance };
+    }).filter(lead => lead.distance <= R.eventTiming.leadRange)
+      .sort((a, b) => a.distance - b.distance).slice(0, R.ui.eventLeads);
   }
 
   function nextEvent(s) {
@@ -958,9 +1144,9 @@
       const offer = s.queue[0];
       const row = findId(D.events, offer.id);
       const person = personById(s, offer.person);
-      if (row && eligible(s, row.when) && (!offer.person || living(person))) {
-        const context = { person: person?.name, track: Q.tracks[s.track], election: offer.election };
-        return { row, person, context };
+      if (row && eligible(s, row.when, false) && (!offer.person || living(person))) {
+        const context = { ...personText(person), track: Q.tracks[s.track], election: offer.election };
+        return { row, person, context, at: offer.at, causes: offer.causes ?? [] };
       }
       s.queue.shift();
     }
@@ -969,6 +1155,7 @@
 
   function choiceLock(s, choice, person) {
     const effects = choice.effects ?? {};
+    if (conditions(s, choice.requires).some(test => !test.met)) return T.impact.needs;
     if (!eligible(s, choice.requires)) return choice.requires?.collegeReady ? T.career.betterQualifications : T.common.notAvailable;
     if (choice.cost > s.cash) return T.common.moneyLock;
     if (effects.date && !canDate(s, person, F.min)) return T.relations.datingLock;
@@ -978,17 +1165,12 @@
   }
 
   function applyEffects(s, effects = {}, tags, person) {
-    const education = s.career.enrollment;
     const job = findId(D.jobs, s.career.job?.id);
     adjustStats(s, effects.stats, tags);
-    for (const [key, amount] of entries(effects.skills ?? {})) learn(s, key, amount);
+    for (const [key, amount] of practiceEffects(s, effects)) learn(s, key, amount);
     for (const flag of effects.flags ?? []) s.flags[flag] = true;
     if (effects.identity) s.identity = effects.identity;
-    if (effects.identityPractice && s.identity) learn(s, s.identity, R.practice);
     if (effects.track) s.track = effects.track;
-    if (effects.trackPractice) for (const key of Q.trackSkills[s.track]) learn(s, key, R.practice);
-    if (effects.majorPractice && education) learn(s, majorSkill(s, education.id), R.practice);
-    if (effects.jobPractice && job) learn(s, job.skill, R.practice);
     if (effects.teacher) affinity(s, personById(s, s.teacher), effects.teacher);
     if (effects.family) {
       for (const relative of s.people.filter(row => familyRoles.includes(row.role))) affinity(s, relative, effects.family);
@@ -1000,6 +1182,7 @@
     if (effects.quit === "freelance") careerAction(s, "freelance");
     if (effects.quit === "layoff") endWork(s, "layoff");
     if (effects.retire) careerAction(s, "retire");
+    if (effects.referral) referJob(s);
     if (effects.promotion && job) {
       s.career.job.raise = Math.min(H.maxRaise, s.career.job.raise + H.meritRaise);
       log(s, "career", T.career.promotion, T.career.promotionDetail, !s.flags.promotion);
@@ -1029,6 +1212,8 @@
     const event = nextEvent(s);
     const choice = event?.row.choices[index];
     if (!choice || event.row.id !== eventId || choiceLock(s, choice, event.person)) return false;
+    const before = { ...copyMeters(s), identity: s.identity, track: s.track, career: s.career.path,
+      salary: salary(s), affinity: event.person?.affinity, partnerRole: partnerOf(s)?.role };
     s.queue.shift();
     if (choice.cost) bill(s, "event", choice.cost);
     applyEffects(s, choice.effects, choice.tags, event.person);
@@ -1036,6 +1221,19 @@
     const earlier = s.decisions.some(entry => entry.eventId === eventId && entry.memory);
     const entry = log(s, event.row.category, event.row.title, choice.label + " · " + detail, event.row.memory && !earlier);
     entry.eventId = eventId;
+    entry.changes = meterChanges(before, s);
+    if (event.person && event.person.affinity !== before.affinity) {
+      entry.changes.push({ type: "relation", delta: event.person.affinity - before.affinity });
+    }
+    entry.causes = event.causes;
+    entry.outcomes = {};
+    if (s.identity !== before.identity) entry.outcomes.interest = D.genes[s.identity].label;
+    if (s.track !== before.track) entry.outcomes.track = Q.tracks[s.track];
+    if (s.career.path !== before.career) entry.outcomes.career = Q.paths[s.career.path];
+    if (choice.effects?.referral && referralFor(s)) entry.outcomes.referral = findId(D.jobs, referralFor(s)).label;
+    if (s.career.job && salary(s) !== before.salary) entry.outcomes.salary = salary(s) - before.salary;
+    const partner = partnerOf(s);
+    if (partner?.role !== before.partnerRole) entry.outcomes.partner = partner ? personText(partner).person : T.relations.break;
     s.decisions.push(entry);
     s.choiceCount++;
     return true;
@@ -1046,8 +1244,8 @@
   }
 
   function activityLock(s, activity) {
-    if (s.dead || !eligible(s, activity.unlocked)) return T.common.notAvailable;
-    if (s.actions <= 0) return T.common.actionLock;
+    if (!activity || s.dead || !eligible(s, activity.unlocked)) return T.common.notAvailable;
+    if (s.actions < R.activityUse) return T.common.actionLock;
     if (activity.effects.partTime && s.partTimeDone) return T.life.activityIncome;
     if (activityCost(s, activity) > s.cash) return T.common.moneyLock;
     return "";
@@ -1056,13 +1254,15 @@
   function doActivity(s, id) {
     const activity = findId(D.activities, id);
     if (!activity || activityLock(s, activity)) return false;
-    s.actions--;
+    const before = copyMeters(s);
+    s.actions -= R.activityUse;
     s.activitiesUsed[id] = (s.activitiesUsed[id] ?? 0) + 1;
     const cost = activityCost(s, activity);
     if (cost) bill(s, "activity", cost);
     applyEffects(s, activity.effects, activity.tags);
-    log(s, activity.effects.partTime ? "career" : "growth", fill(T.life.activityDone, { name: activity.name }),
+    const record = log(s, activity.effects.partTime ? "career" : "growth", fill(T.life.activityDone, { name: activity.name }),
       activity.description, activity.effects.memory && s.activitiesUsed[id] === 1);
+    record.changes = meterChanges(before, s);
     return true;
   }
 
@@ -1074,9 +1274,18 @@
     if (id === "separate") return s.partner === person.id ? "" : T.common.notAvailable;
     const action = D.relationshipActions[id];
     if (!action || id === "date" && s.partner !== person.id) return T.common.notAvailable;
-    if (s.actions <= 0) return T.common.actionLock;
+    if (s.actions < R.activityUse) return T.common.actionLock;
     if (activityCost(s, action) > s.cash) return T.common.moneyLock;
     return "";
+  }
+
+  const relationGain = (s, action) => action.affinity + matches(s, [action.tag]) * F.traitAffinity;
+
+  function relationChanges(s, person, action) {
+    const changes = effectChanges(s, { stats: action.stats }, [action.tag]);
+    const delta = clamp(person.affinity + relationGain(s, action), F.min, F.max) - person.affinity;
+    if (delta) changes.push({ type: "relation", delta });
+    return changes;
   }
 
   function interact(s, personId, id) {
@@ -1087,14 +1296,59 @@
     if (id === "child") return planChild(s);
     if (id === "separate") return separate(s, person);
     const action = D.relationshipActions[id];
+    const changes = relationChanges(s, person, action);
     const cost = activityCost(s, action);
     if (cost) bill(s, "relation", cost);
-    s.actions--;
-    affinity(s, person, action.affinity + matches(s, [action.tag]) * F.traitAffinity);
+    s.actions -= R.activityUse;
+    affinity(s, person, relationGain(s, action));
     adjustStats(s, action.stats, [action.tag]);
-    log(s, s.partner === person.id ? "romance" : familyRoles.includes(person.role) ? "family" : "friend",
-      fill(T.relations.actionDone, { person: person.name, action: action.label }));
+    const record = log(s, s.partner === person.id ? "romance" : familyRoles.includes(person.role) ? "family" : "friend",
+      fill(T.relations.actionDone, { ...personText(person), action: action.label }));
+    record.changes = changes;
     return true;
+  }
+
+  function scheduleMatch(item, kind, id, person) {
+    return item.kind === kind && item.id === id && item.person === person;
+  }
+
+  function scheduled(s, kind, id, person = "") {
+    return s.automation.items.some(item => scheduleMatch(item, kind, id, person));
+  }
+
+  function setScheduled(s, kind, id, person = "", selected) {
+    if (s.dead) return false;
+    const list = s.automation.items;
+    const index = list.findIndex(item => scheduleMatch(item, kind, id, person));
+    if (!selected && index >= 0) {
+      list.splice(index, 1);
+      return true;
+    }
+    const valid = kind === "activity" ? findId(D.activities, id) :
+      kind === "relation" && D.relationshipActions[id] && living(personById(s, person));
+    if (!selected || index >= 0 || !valid) return false;
+    list.push({ kind, id, person });
+    return true;
+  }
+
+  function toggleAutomation(s) {
+    if (s.dead) return false;
+    s.automation.enabled = !s.automation.enabled;
+    return true;
+  }
+
+  function runAutomation(s) {
+    const routine = s.automation;
+    if (!routine.enabled || !routine.items.length || routine.last?.month === s.elapsed) return;
+    const steps = routine.items.map(item => {
+      const reason = item.kind === "activity" ? activityLock(s, findId(D.activities, item.id)) :
+        relationLock(s, personById(s, item.person), item.id);
+      if (reason) return { ...item, reason };
+      if (item.kind === "activity") doActivity(s, item.id);
+      else interact(s, item.person, item.id);
+      return { ...item, reason: "" };
+    });
+    routine.last = { month: s.elapsed, steps };
   }
 
   function updateAddress(s) {
@@ -1152,12 +1406,14 @@
   }
 
   function advance(s) {
-    if (s.dead || nextEvent(s)) return false;
+    if (s.dead || progressEvents(s, 1)) return false;
     const wasAtSchool = schoolAt(s.elapsed);
     const openingDebt = s.debt;
     closingMoney(s);
     s.elapsed++;
     s.date = dateAt(s.elapsed);
+    s.monthProgress = 0;
+    s.storyStep = 0;
     s.actions = Math.min(R.actionMax, R.actions + (s.career.path === "retired" ? R.retiredActions : 0));
     s.partTimeDone = false;
     updateAddress(s);
@@ -1180,7 +1436,6 @@
       endLife(s);
     } else {
       jobOffers(s);
-      collectEvents(s);
     }
     return true;
   }
@@ -1197,6 +1452,10 @@
           !Number.isFinite(state.cash) || !state.stats || !state.skills || !state.career) return null;
       state.date = date;
       state.decisions ??= [];
+      state.monthProgress = Number.isFinite(state.monthProgress) ? clamp(state.monthProgress, 0, 1) : 0;
+      state.storyStep = Number.isInteger(state.storyStep) ? clamp(state.storyStep, 0, W.length) : 0;
+      state.automation ??= { enabled: false, items: [], last: null };
+      upgradeNames(state);
       return state;
     } catch {
       return null;
@@ -1206,9 +1465,10 @@
   window.YourLife = {
     create, restore, start, birthYear, dateAt, dateText, daysIn, dateRange, ages, ageOf, adult, chapter, schoolAt, schoolLabel,
     rollGenes, rollMbti, rollFamily, districts, placeText, personality, height, eligible, nextElection, currentPolicy,
-    canDate, canMarry, canPlanChild, personById, partnerOf, isMarried, familyRoles, relationLock, interact,
-    nextEvent, choiceLock, choose, activityCost, activityLock, doActivity, advance,
-    salary, pensionIncome, tuition, enrollmentLock, enroll, jobLock, hire, careerAction,
+    canDate, canMarry, canPlanChild, personById, personText, partnerOf, isMarried, familyRoles, relationLock, relationChanges, interact,
+    nextEvent, progressEvents, eventLeads, conditions, choiceLock, choose, effectChanges, activityCost, activityLock, doActivity, advance,
+    scheduled, setScheduled, toggleAutomation,
+    salary, pensionIncome, tuition, enrollmentLock, enroll, jobLock, hire, careerAction, referralFor,
     ledgerTotals, wealth, homeQuote, homeValue, move, sellProperty, carCost, vehicleValue, buyCar, sellCar, trade, stockValue,
     fill, number, won, clamp, findId
   };
