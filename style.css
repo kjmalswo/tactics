@@ -477,13 +477,9 @@ select { padding-right: 25px; }
 }
 .choice { min-height: 68px; }
 .choice-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 7px; }
-.personality-mark { width: max-content; padding: 2px 7px; border-radius: 6px; font-size: .69rem; font-weight: 780; line-height: 1.5; }
-.personality-mark.strength { background: #ede4fb; color: #60408b; }
-.personality-mark.weakness { background: #faecd9; color: #785020; }
-.personality-choice.strength { border-color: #e2d6f2; background: #faf6ff; }
-.personality-choice.weakness { border-color: #eddfca; background: #fffbf4; }
-.personality-choice.strength:not(:disabled):hover { border-color: #c9afe6; background: #f3e9ff; }
-.personality-choice.weakness:not(:disabled):hover { border-color: #dfc7a1; background: #faf0e0; }
+.personality-mark { width: max-content; padding: 2px 7px; border-radius: 6px; background: #ede4fb; color: #60408b; font-size: .69rem; font-weight: 780; line-height: 1.5; }
+.choice.personality-choice { border-color: #e2d6f2; background: #faf6ff; }
+.choice.personality-choice:not(:disabled):hover { border-color: #c9afe6; background: #f3e9ff; }
 .choice > svg, .activity-card > svg { color: #63817c; }
 .choice:not(:disabled):hover, .activity-card:not(:disabled):hover { border-color: #b3d9cf; background: #edf8f2; }
 .choice:disabled, .activity-card:disabled { background: #f5f8f8; color: #5a6f6a; }

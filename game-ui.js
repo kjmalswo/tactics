@@ -435,8 +435,7 @@
 
   function personalityMark(personality) {
     if (!personality) return "";
-    const { type, side } = personality;
-    return `<span class="personality-mark ${side}">${txt(T.personalityEvents.badge, { type, side: T.personalityEvents[side] })}</span>`;
+    return `<span class="personality-mark">${e(T.personalityEvents.badge)}</span>`;
   }
 
   function eventContent(event) {
@@ -448,7 +447,7 @@
       </div>` : ""}
       <div class="choices">${G.eventChoices(game, row).map((choice, index) => {
         const locked = G.choiceLock(game, choice, person);
-        const styling = choice.personality ? " personality-choice " + choice.personality.side : "";
+        const styling = choice.personality ? " personality-choice" : "";
         return `<button type="button" class="choice${styling}" data-action="choose" data-value="${row.id}" data-extra="${index}" ${locked ? "disabled" : ""}>
           <span class="choice-body"><span class="choice-heading">${personalityMark(choice.personality)}<strong>${e(choice.label)}</strong></span>
             <small>${txt(choice.detail, context)}</small>
@@ -462,6 +461,7 @@
 
   function eventCard() {
     const event = G.nextEvent(game);
+    if (!event && G.eventsOfferedThisMonth(game) >= R.eventTiming.monthlyLimit) return "";
     if (!event) return `<section class="glass event-card quiet-card">
       ${heading(T.life.quietTitle, T.life.quiet, "sun", "gold")}
     </section>`;

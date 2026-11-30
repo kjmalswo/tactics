@@ -240,7 +240,7 @@
       v: D.meta.saveVersion, ...source, lifeId: String(Date.now()) + "-" + source.seed, elapsed: 0, date: dateAt(0),
       profile: { name, birth: { year: birthYear, month, day }, gender: profile.gender, mbti: profile.mbti, genes, family: family.id },
       location: { ...location }, homeOrigin: { ...location }, home: { type: "family" }, property: null, car: null,
-      cash: family.cash, debt: 0, ledger: {}, priorLedger: {}, trends: [],
+      cash: 0, debt: 0, ledger: {}, priorLedger: {}, trends: [],
       market: { house: E.market.initial, regime: "steady",
         securities: Object.fromEntries(E.market.securities.map(row => [row.id, E.market.initial])) },
       holdings: {}, stats: { ...R.initialStats },
@@ -258,6 +258,8 @@
       contact(s, row.role, { age });
     }
     teacher(s);
+    monthlyIncome(s);
+    monthlyBills(s);
     log(s, "school", T.life.started, fill(T.life.startedDetail, { place: placeText(s.location) }));
     return s;
   }
@@ -589,7 +591,8 @@
     const job = s.career.job;
     const school = schoolAt(s.elapsed);
     if (school) {
-      receive(s, "allowance", family.allowance * E.schoolBudget[school.id].allowance);
+      const budget = E.schoolBudget[school.id];
+      receive(s, "allowance", budget.allowanceByFamily?.[family.id] ?? family.allowance * budget.allowance);
     } else if (!job && age.full < C.majority + R.adultSupportEnd && s.career.path !== "freelance" && parents(s).length) {
       receive(s, "familySupport", family.support);
     }
@@ -647,7 +650,8 @@
       const stage = budget[school.id];
       const transit = stage.transit * region.cost;
       const supplies = stage.supplies * region.cost * (C.terms.includes(s.date.month) ? budget.termSupplyFactor : 1);
-      const portion = Math.min(1, (s.ledger.allowance ?? 0) * budget.pocketShare / (transit + supplies));
+      const share = stage.pocketShare ?? budget.pocketShare;
+      const portion = Math.min(1, (s.ledger.allowance ?? 0) * share / (transit + supplies));
       bill(s, "transit", transit * portion);
       bill(s, "schoolSupplies", supplies * portion);
     } else {
@@ -1101,7 +1105,12 @@
     return true;
   }
 
+  function eventsOfferedThisMonth(s) {
+    return Object.values(s.lastOffered).filter(month => month === s.elapsed).length;
+  }
+
   function offerAt(s, window) {
+    if (eventsOfferedThisMonth(s) >= R.eventTiming.monthlyLimit) return;
     const currentElection = electionNow(s);
     const scheduled = D.events.filter(row => row.at === s.elapsed || row.auto === true || (row.auto === "election" && currentElection));
     const priority = row => row.at === s.elapsed ? 0 : row.auto === "election" ? 1 : 2;
@@ -1181,7 +1190,7 @@
       const result = reaction.result;
       return {
         personality: { type, side },
-        label: fill(T.personalityEvents.choice, { focus: scene.focus, approach: style.label }),
+        label: style.label,
         detail: fill(T.personalityEvents.detail, { action: style.action, result }),
         result, tags: style.tags,
         effects: { ...effects, stats: mergeMeters(effects.stats, style.stats), skills: mergeMeters(effects.skills, style.skills) }
@@ -1491,6 +1500,10 @@
           !Number.isFinite(state.cash) || !state.stats || !state.skills || !state.career) return null;
       state.date = date;
       state.decisions ??= [];
+      const deferred = state.queue.splice(R.eventTiming.monthlyLimit);
+      for (const offer of deferred) {
+        if (state.lastOffered[offer.id] === state.elapsed) delete state.lastOffered[offer.id];
+      }
       state.monthProgress = Number.isFinite(state.monthProgress) ? clamp(state.monthProgress, 0, 1) : 0;
       const passed = W.filter(window => window.at <= state.monthProgress).length;
       state.storyStep = Number.isInteger(state.storyStep) ? clamp(state.storyStep, passed, W.length) : passed;
@@ -1506,7 +1519,7 @@
     create, restore, start, birthYear, dateAt, dateText, daysIn, dateRange, ages, ageOf, adult, chapter, schoolAt, schoolLabel,
     rollGenes, rollMbti, rollFamily, districts, placeText, personality, height, eligible, nextElection, currentPolicy,
     canDate, canMarry, canPlanChild, personById, personText, partnerOf, isMarried, familyRoles, relationLock, relationChanges, interact,
-    nextEvent, progressEvents, eventLeads, conditions, eventChoices, choiceLock, choose, effectChanges, activityCost, activityLock, doActivity, advance,
+    nextEvent, progressEvents, eventsOfferedThisMonth, eventLeads, conditions, eventChoices, choiceLock, choose, effectChanges, activityCost, activityLock, doActivity, advance,
     scheduled, setScheduled, toggleAutomation,
     salary, pensionIncome, tuition, enrollmentLock, enroll, jobLock, hire, careerAction, referralFor,
     ledgerTotals, wealth, homeQuote, homeValue, move, sellProperty, carCost, vehicleValue, buyCar, sellCar, trade, stockValue,
