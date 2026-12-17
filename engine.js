@@ -106,21 +106,21 @@ function fighter(piece,pos,side,scale){
   const u=unit(piece.id), growth=R.growth[piece.star-1]*scale;
   const max=Math.round(u.hp*growth);
   return {...piece,pos,side,u,max,hp:max,ad:Math.round(u.ad*growth),growth,mp:u.start,shield:0,
-    wait:Math.random()*R.initiative,stun:0,haste:0,buff:1,from:pos,slide:0,swing:0,flash:0};
+    wait:Math.random()*R.initiative,stun:0,giant:0,casting:0,from:pos,slide:0,swing:0,flash:0};
 }
 function battle(state, emit=()=>{}){
   const fighters=state.enemy.map(p=>fighter(p,p.pos,1,p.id===units.length?1+state.round*R.creepGrowth:R.botScale));
   state.slots.slice(0,half).forEach((p,i)=>{if(p)fighters.push(fighter(p,i+half,0,1))});
   let time=0;
-  const live=()=>fighters.filter(f=>f.hp>0);
+  const live=()=>fighters.filter(f=>f.hp>0 && (!f.clone || f.owner.hp>0));
   const byHP=(a,b)=>a.hp/a.max-b.hp/b.max;
   const around=(list,f,r)=>list.filter(t=>dist(f.pos,t.pos)<=r);
-  function hurt(f,t,raw){
-    const damage=Math.round(raw*R.armorBase/(R.armorBase+t.u.armor));
+  function hurt(f,t,raw,ignore=0){
+    const damage=Math.round(raw*R.armorBase/(R.armorBase+t.u.armor*(1-ignore)));
     const actual=Math.min(t.hp,Math.max(0,damage-t.shield));
     t.shield=Math.max(0,t.shield-damage);
     t.hp-=actual;
-    t.mp=Math.min(t.u.mana,t.mp+R.manaHurt);
+    if(!t.clone)t.mp=Math.min(t.u.mana,t.mp+R.manaHurt);
     t.flash=R.hitTime;
     emit('hit',f,t,actual);
     return actual;
@@ -157,75 +157,114 @@ function battle(state, emit=()=>{}){
   }
   function cast(f,enemies){
     const u=f.u, power=u.power*f.growth;
-    const friends=live().filter(t=>t.side===f.side).sort(byHP);
-    const target=enemies[0];
-    const buff=t=>{t.haste=u.duration;t.buff=u.buff??u.power;};
+    const friends=live().filter(t=>t.side===f.side && !t.clone).sort(byHP);
+    const target=enemies[0], far=enemies.at(-1);
+    const area=t=>around(enemies,t,u.radius);
     const strike=(t,p=power,source=f)=>{
-      emit('spell',source,t,u);
-      if(u.duration && u.effect!=='sky')t.stun=Math.max(t.stun,u.duration);
-      return hurt(f,t,p);
+      emit('spell',source,t,u,f);
+      if(u.stun)t.stun=Math.max(t.stun,u.stun);
+      return hurt(f,t,p,u.ignore);
     };
-    const area=(t,list)=>around(list,t,u.radius);
     const many=list=>list.forEach(t=>strike(t));
-    const close=enemies.slice(0,u.count);
-    const weak=friends.slice(0,u.count);
-    f.mp=0; f.wait=R.castDelay;
+    const vacant=pos=>near[pos].filter(j=>!live().some(t=>t.pos===j));
+    f.mp=0; f.wait=R.castDelay; f.casting=R.castDelay;
     emit('cast',f,f,u.skill);
     switch(u.effect){
-      case 'quake':guard(f,u.shield*f.growth);many(area(f,enemies));break;
-      case 'volley':many(close);break;
-      case 'burst':many(area(target,enemies));break;
-      case 'drain':heal(f,strike(target)*u.ratio);break;
-      case 'heal':weak.forEach(t=>heal(t,power));break;
-      case 'stun':strike(target);break;
-      case 'boost':buff(f);break;
-      case 'ward':weak.forEach(t=>guard(t,power));break;
-      case 'roar':many(area(f,enemies));break;
-      case 'execute':
-      case 'jump':{
-        const mark=u.effect==='jump'?enemies.at(-1):enemies.slice().sort(byHP)[0];
-        const spot=near[mark.pos].filter(j=>!live().some(t=>t.pos===j)).sort((a,b)=>f.side?b-a:a-b)[0];
-        if(spot!=null)relocate(f,spot,R.castDelay);
-        strike(mark,power+(mark.max-mark.hp)*(u.ratio??0));break;
+      case 'war-machine':
+        guard(f,u.shield*f.growth);
+        many(area(target));break;
+      case 'black-widow':strike(target);break;
+      case 'hawkeye':many(enemies.slice(0,u.count));break;
+      case 'falcon':many(area(far));break;
+      case 'star-lord':
+      case 'deadpool':
+        for(let i=0;i<u.count && target.hp;i++)strike(target);
+        if(u.ratio)heal(f,(f.max-f.hp)*u.ratio);
+        break;
+      case 'wong':friends.slice(0,u.count).forEach(t=>guard(t,power));break;
+      case 'bucky':strike(target,power+target.u.armor*u.armorRatio*f.growth);break;
+      case 'shang-chi':{
+        const group=area(f);
+        for(let i=0;i<u.count;i++){
+          const survivors=group.filter(t=>t.hp);
+          if(!survivors.length)break;
+          strike(survivors[i%survivors.length]);
+        }
+        break;
       }
-      case 'chain':{
+      case 'captain-america':
+      case 'thor':{
         let last=f;
         const rest=enemies.slice();
         for(let i=0;i<u.count && rest.length;i++){
           rest.sort((a,b)=>dist(last.pos,a.pos)-dist(last.pos,b.pos));
           const next=rest.shift();
-          strike(next,power*u.falloff**i,last);
+          strike(next,power*(u.falloff??1)**i,last);
           last=next;
+        }
+        if(u.shield){emit('spell',last,f,u,f);guard(f,u.shield*f.growth)}
+        break;
+      }
+      case 'black-panther':{
+        const mark=enemies.slice().sort(byHP).find(t=>dist(t.pos,f.pos)===1 || vacant(t.pos).length);
+        if(dist(mark.pos,f.pos)>1)relocate(f,vacant(mark.pos)[0],R.castDelay);
+        strike(mark,power+(mark.max-mark.hp)*u.ratio);break;
+      }
+      case 'ant-man':
+        f.giant=u.duration;guard(f,u.shield*f.growth);many(area(f));break;
+      case 'venom':heal(f,strike(target)*u.ratio);break;
+      case 'spider-man':{
+        const spot=vacant(f.pos).sort((a,b)=>dist(a,far.pos)-dist(b,far.pos))[0];
+        strike(far);
+        if(far.hp && spot!=null && dist(f.pos,far.pos)>1)relocate(far,spot,Math.max(far.wait,R.move));
+        break;
+      }
+      case 'vision':
+      case 'iron-man':{
+        const [x,y]=plane(f.pos),[a,b]=plane(target.pos),dx=a-x,dy=b-y;
+        for(const t of enemies){
+          const [tx,ty]=plane(t.pos);
+          if((tx-x)*dx+(ty-y)*dy>0 && Math.abs((tx-x)*dy-(ty-y)*dx)<=u.width*Math.hypot(dx,dy)){
+            strike(t,power+(t===target?(u.bonus??0)*f.growth:0));
+          }
         }break;
       }
-      case 'tree':guard(f,power);heal(f,(f.max-f.hp)*u.ratio);break;
-      case 'spin':{
-        const group=area(f,enemies);
+      case 'hulk':{
+        const group=area(f);
         many(group);heal(f,u.heal*f.growth*group.length);break;
       }
-      case 'pierce':{
-        const [x,y]=plane(f.pos),[a,b]=plane(target.pos),dx=a-x,dy=b-y;
-        many(enemies.filter(t=>{
-          const [tx,ty]=plane(t.pos);
-          return (tx-x)*dx+(ty-y)*dy>0 && Math.abs((tx-x)*dy-(ty-y)*dx)<=u.width*Math.hypot(dx,dy);
-        }));break;
+      case 'loki':{
+        strike(target);
+        const old=fighters.find(t=>t.owner===f);
+        if(old)old.hp=0;
+        const pos=vacant(f.pos).sort((a,b)=>dist(a,target.pos)-dist(b,target.pos))[0];
+        if(pos!=null){
+          const image=fighter({id:f.id,star:f.star},pos,f.side,1);
+          image.max=image.hp=Math.round(f.max*u.copyHP);
+          image.ad=Math.round(f.ad*u.copyAD);
+          image.mp=0;image.clone=true;image.owner=f;
+          if(old)fighters[fighters.indexOf(old)]=image;
+          else fighters.push(image);
+          emit('spell',f,image,u);
+        }
+        break;
       }
-      case 'stars':strike(target);if(enemies.length>1)strike(enemies.at(-1));break;
-      case 'frost':guard(f,u.shield*f.growth);many(close);break;
-      case 'bloom':weak.forEach(t=>{heal(t,power);buff(t)});break;
-      case 'dawn':{
-        const group=area(f,enemies);
-        guard(f,u.shield*f.growth*group.length);many(group);break;
+      case 'scarlet-witch':{
+        const group=enemies.map(area).sort((a,b)=>b.length-a.length)[0];
+        group.forEach(t=>{strike(t);t.mp=Math.floor(t.mp*(1-u.drain))});break;
       }
-      case 'void':many(enemies.map(t=>area(t,enemies)).sort((a,b)=>b.length-a.length)[0]);break;
-      case 'sky':many(enemies);buff(f);break;
+      case 'doctor-strange':
+        friends.slice(0,u.count).forEach(t=>heal(t,(t.max-t.hp)*u.ratio));
+        many(enemies.slice(0,u.count));break;
+      case 'burst':many(area(target));break;
+      default:throw new Error(u.effect);
     }
   }
   function tick(){
     time+=R.tick;
     for(const f of live().sort((a,b)=>a.wait-b.wait)){
-      for(const k of ['wait','slide','stun','flash','swing','haste'])f[k]=Math.max(0,f[k]-R.tick);
-      if(!f.hp || f.stun || f.wait)continue;
+      for(const k of ['wait','slide','stun','flash','swing','giant','casting'])f[k]=Math.max(0,f[k]-R.tick);
+      if(!f.hp || (f.clone && !f.owner.hp) || f.stun || f.wait)continue;
       const enemies=live().filter(t=>t.side!==f.side).sort((a,b)=>dist(f.pos,a.pos)-dist(f.pos,b.pos));
       if(!enemies.length)break;
       const t=enemies[0];
@@ -233,11 +272,12 @@ function battle(state, emit=()=>{}){
       f.swing=R.swingTime;
       if(f.mp>=f.u.mana){cast(f,enemies);continue}
       emit('attack',f,t,f.u);
-      hurt(f,t,f.ad);
-      f.mp=Math.min(f.u.mana,f.mp+R.manaHit);
-      f.wait=1/(f.u.speed*(f.haste?f.buff:1));
+      hurt(f,t,f.ad*(f.giant?f.u.multiplier:1));
+      if(!f.clone)f.mp=Math.min(f.u.mana,f.mp+R.manaHit);
+      f.wait=1/f.u.speed;
     }
-    const left=live().filter(f=>f.side).length;
+    for(const t of fighters)if(t.clone && !t.owner.hp)t.hp=0;
+    const left=live().filter(f=>f.side && !f.clone).length;
     if(!left || !live().some(f=>!f.side) || time>=R.seconds)return {win:!left,left};
   }
   return {fighters,tick,get time(){return time}};

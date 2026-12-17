@@ -111,3 +111,28 @@ dialog.book{width:min(820px,96vw)}
  #inspector{top:0;padding:10px;width:245px;font-size:12px}#inspector .stats{display:none}#inspector img{width:40px;height:40px}#inspector p{margin:3px 0}#toast{bottom:20%;font-size:12px}
 }
 @media(max-width:445px){.tracker{left:34%}#track{gap:4px}#track i{width:4px;height:4px}.account{gap:3px}.account button{width:25px}#info .stats{grid-template-columns:repeat(3,1fr)}}
+/* Hero cards and the interactive Sculta turntable */
+.card img{height:155%;top:-6%}
+.card .name{font-size:clamp(12px,1.14vw,18px);left:5%;right:5%;gap:3px}
+.catalog .card .name{font-size:13px;justify-content:center}
+.catalog .name small{display:none}
+.catalog .card[aria-pressed=true]{outline:2px solid #ffdf88;outline-offset:1px}
+#info{display:grid;grid-template-columns: minmax(220px,36%) 1fr;align-items:center;gap:18px;margin:0 0 20px}
+#info a{color:var(--gold);font-size:13px;text-decoration:none}
+#info .profile img{display:none}
+#info .profile b{font-size:21px}
+.showcase{border:1px solid #576385;border-radius:8px;background:radial-gradient(ellipse at 50% 48%,var(--accent),#080f21 76%);text-align:center;padding:0 0 6px}
+#turntable{position:relative;aspect-ratio:1;width:100%;margin:auto}
+#turntable canvas,#turntable img{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+#turntable canvas:active{cursor:grabbing}
+@media(max-width:1060px){.card .name{display:block}.card .name small{display:block}.card:after{background:linear-gradient(transparent 43%,#060c19ed 89%)}}
+@media(max-width:740px){
+ .card .name{font-size:clamp(10px,2.62vw,13px);letter-spacing:-.04em}
+ .card img{height:min(32vw,135%);top:-3%}
+ #info{grid-template-columns:1fr;gap:8px}
+ #info .stats{grid-template-columns:repeat(3,1fr);margin:6px 0}
+ .showcase{padding:0 0 3px}
+ #turntable{max-width: min(220px,32vh)}
+ dialog.book{padding:15px}
+ .catalog{grid-template-columns:repeat(3,minmax(0,1fr))}
+}

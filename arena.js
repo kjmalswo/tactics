@@ -172,18 +172,22 @@ function drawFigure(f,now){
   const sign=f.side?1:-1;
   const swing=Math.sin(Math.PI*(f.swing||0)/R.swingTime);
   const img=portraits[f.id],scale=1+(f.star-1)*.065;
-  const h=w*1.04*scale;
+  const h=w*(units[f.id]?1.08:1.04)*scale*(f.giant?f.u.scale:1);
   const chosen=!f.side && selected===f.pos-half;
   ellipse(ctx,x,y,w*.34,w*.125,'#060b2099',chosen?'#ffde75':f.side?'#ff878c':'#7ce8f4',chosen?3:1);
   if(f.shield)glow(ctx,x,y-h*.3,w*.59,'#79d9ffdb');
   ctx.save();
   ctx.translate(x+w*.062*swing,y+sign*w*.12*swing+Math.sin(now/450+f.pos)*w*.011);
-  ctx.scale(-sign,1);ctx.rotate(-swing*.14);
+  ctx.scale(-sign,1);
+  if(f.clone)ctx.globalAlpha=.61;
   if(f.flash)ctx.filter='brightness(1.8)';
-  if(img.naturalWidth)ctx.drawImage(img,-h/2,-h*.88,h,h);
+  if(!heroStage?.sprite(f,ctx,h) && img.naturalWidth){
+    ctx.rotate(-swing*.14);
+    ctx.drawImage(img,-h/2,-h*(units[f.id]?.94:.88),h,h);
+  }
   ctx.restore();
   if(f.shield)ellipse(ctx,x,y-h*.33,w*.416,h*.456,null,'#a5eeff',1.7);
-  const l=w*.61, by=y-h*(f.id===units.length?.59:.79),bh=Math.max(3,w*.046);
+  const l=w*.61, by=y-h*(f.id===units.length?.59:.912),bh=Math.max(3,w*.046);
   ctx.fillStyle='#070e21';ctx.fillRect(x-l/2-1,by-1,l+2,bh*1.66+3);
   ctx.fillStyle=f.side?'#ff7779':'#57efb5';ctx.fillRect(x-l/2,by,l*(f.hp/f.max),bh);
   if(f.shield){ctx.fillStyle='#e1faff';ctx.fillRect(x-l/2,by,l*Math.min(1,f.shield/f.max),bh)}
@@ -191,71 +195,159 @@ function drawFigure(f,now){
   if(f.id!==units.length)label(x,by-2,'★'.repeat(f.star),'#ffdf80',Math.max(9,w*.113));
   if(f.stun)label(x,by+w*.24,'✦ ✦','#ffdd79',14);
 }
-function emit(type,f,t,value){
+function emit(type,f,t,value,caster=f){
   const a=centers[f.pos],b=centers[t.pos];
-  const color=type==='heal'?'#81ffa7':type==='guard'?'#77dfff':type==='hit'?'#ffdda2':'#'+(type==='spell'?value:f.u).art[3];
-  if(type==='cast')tone('spell');
-  effects.push({type,a,b,color,value,skill:f.u.effect,age:0,life:['attack','spell'].includes(type)?R.burstTime:R.fxDuration});
+  const skill=type==='spell'?value.effect:f.u.effect;
+  const color=type==='heal'?'#81ffa7':type==='guard'?'#77dfff':type==='hit'?'#ffdda2':'#'+(type==='spell'?value:f.u).light;
+  if(type==='cast'){tone('spell');f.sequence=0}
+  if(type==='hit'){
+    const previous=effects.find(e=>e.type==='hit' && e.b===b && e.age===0);
+    if(previous){previous.value+=value;return}
+  }
+  const index=type==='spell'?(caster.sequence||0):0;
+  if(type==='spell')caster.sequence=index+1;
+  const delay=type==='spell'?(value.delay||0)*index:0;
+  effects.push({type,a,b,color,value,skill,index,age:-delay,
+    life:type==='attack'?R.burstTime:type==='spell'?R.castDelay:R.fxDuration});
+}
+function streak(points,color,width){
+  ctx.beginPath();ctx.moveTo(...points[0]);
+  for(const p of points.slice(1))ctx.lineTo(...p);
+  ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+}
+function circleSigil(c,r,color,clock){
+  for(const s of [1,.86,.52])ellipse(c,0,0,r*s,r*s,null,color,1.6);
+  c.rotate(clock);
+  for(let i=0;i<3;i++){
+    c.rotate(tau/12);
+    c.strokeStyle=color;c.lineWidth=1;c.strokeRect(-r*.61,-r*.61,r*1.22,r*1.22);
+  }
+  for(let i=0;i<12;i++){
+    c.rotate(tau/12);streak([[0,-r*.91],[0,-r]],color,2);
+  }
 }
 function signature(e,t){
-  const c=ctx,u=e.value,fx=u.effect,r=size*(.14+t*.56);
-  c.save();
-  c.translate(e.b.x,e.b.y-size*.26);
-  c.strokeStyle=e.color;c.lineWidth=2;
-  if(['void','stars','burst','sky','frost'].includes(fx)){
-    if(fx==='void'){
-      ellipse(c,0,0,r*.8,r*.58,'#160635de',e.color,3);
-      c.rotate(-t*tau);
-      ellipse(c,0,0,r,r*.36,null,'#fff7ff',2);
-    }else{
-      const x=fx==='stars'?size*(t-1):0;
-      const y=-size*1.65*(1-t);
-      c.beginPath();c.moveTo(x*1.3,y-size);c.lineTo(x,y);c.stroke();
-      path(c,[[x,y-size*.45],[x+size*.12,y-size*.14],[x,y],[x-size*.12,y-size*.14]],e.color,'#ffffff',1);
-      glow(c,x,y,size*.38,e.color);
+  const {a,b,color,skill,index}=e,c=ctx, dx=a.x-b.x,dy=a.y-b.y;
+  const r=size*(.14+t*.52),travel=Math.min(1,t*1.7);
+  const x=dx*(1-travel),y=dy*(1-travel);
+  c.save();c.translate(b.x,b.y-size*.33);
+  c.lineCap='round';c.shadowColor=color;c.shadowBlur=8;
+  switch(skill){
+    case 'captain-america':{
+      c.translate(x,y-Math.sin(travel*Math.PI)*size*.37);
+      c.rotate(t*tau);
+      const radius=size*.21;
+      for(const [s,m] of [[1,'#ea2137'],[.78,'#fff'],[.62,'#e92135'],[.45,'#106fbe']])ellipse(c,0,0,s*radius,s*radius,m);
+      path(c,range(10).map(j=>[Math.sin(tau*j/10)*radius*(j%2?.19:.43),Math.cos(tau*j/10)*radius*(j%2?.19:.43)]),'white');
+      break;
     }
-  }else if(['jump','execute','drain','spin'].includes(fx)){
-    c.rotate(fx==='spin'?tau*t:-1);
-    c.beginPath();c.ellipse(0,0,r,r*.42,0,0,Math.PI*1.55);
-    c.lineWidth=6;c.stroke();
-    path(c,[[-r,-3],[r*1.3,0],[-r,3]],'#ffffff');
-  }else if(['quake','roar','dawn'].includes(fx)){
-    for(let j=1;j<=3;j++)ellipse(c,0,size*.22,r*j/2,r*j/4,null,e.color,3);
-  }else if(fx==='chain' || fx==='stun'){
-    const dx=e.a.x-e.b.x,dy=e.a.y-e.b.y;
-    c.beginPath();c.moveTo(0,0);
-    for(let i=1;i<=8;i++)c.lineTo(dx*i/8+Math.sin(t*15+i*3)*size*.15,dy*i/8);
-    c.strokeStyle='#fefbff';c.stroke();
-  }else{
-    c.rotate(t*tau);
-    path(c,hex(0,0,r*1.4,r*1.6),e.color+'38',e.color,2);
+    case 'spider-man':
+      streak([[dx,dy],[0,0]],color,2);
+      for(let j=0;j<3;j++)path(c,hex(0,0,r*(j+1)*.51,r*(j+1)*.57),null,color,1.35);
+      for(const pt of hex(0,0,r*1.63,r*1.88))streak([[0,0],pt],color,1.4);
+      break;
+    case 'thor':
+    case 'black-widow':{
+      const from=skill==='thor'?[size*.42,-size*2]:[dx,dy];
+      const pts=range(11).map(j=>[from[0]*j/10+(j%2?Math.sin(t*34+j)*size*.17:0),from[1]*j/10+Math.sin(j*6)*size*.05]);
+      streak(pts,color,5);streak(pts,'#ffffff',2);
+      glow(c,0,0,r,color);
+      break;
+    }
+    case 'shang-chi':
+      c.translate(x,y+size*Math.sin(travel*Math.PI)*Math.sin(index*2.3)*.52);
+      c.rotate(index+t*tau);ellipse(c,0,0,size*.155,size*.088,null,color,4);
+      ellipse(c,0,0,size*.155,size*.088,null,'#fff3c2',1);
+      break;
+    case 'iron-man':
+    case 'vision':{
+      const origin=[dx,dy-size*(skill==='vision'?.42:.17)];
+      const width=size*(.052+Math.sin(t*Math.PI)*.125);
+      streak([origin,[0,0]],color,width);streak([origin,[0,0]],'#ffffff',width*.37);
+      glow(c,0,0,r*1.2,color);
+      break;
+    }
+    case 'venom':
+      for(const side of [-1,1]){
+        const strand=range(14).map(i=>[dx*i/13,dy*i/13+side*Math.sin(i*.74+t*9)*.117*size]);
+        streak(strand,'#0b1122',7);streak(strand,'#6c83ab',1);
+        for(let k=-3;k<=3;k++){
+          const u=k*.067*size,v=side*size*(.08+.35*(1-t));
+          path(c,[[u-3,v],[u+3,v],[u,v-side*size*.109]],'#fff1dd');
+        }
+      }break;
+    case 'black-panther':
+    case 'deadpool':
+    case 'bucky':
+      c.rotate(skill==='deadpool' && index?1.1:-.85);
+      for(let i=0;i<(skill==='black-panther'?3:1);i++){
+        c.translate(0,size*.085);
+        path(c,[[-r,0],[r*.02,-size*.067],[r*1.21,0],[0,size*.025]],'#fff',color,1.6);
+      }
+      break;
+    case 'hulk':
+    case 'ant-man':
+      for(let j=1;j<=3;j++)ellipse(c,0,size*.28,r*j/2,r*j/4,null,color,2);
+      for(let j=0;j<9;j++){
+        const q=tau*j/9;
+        streak([[0,size*.28],[r*.65*Math.cos(q+.21),size*.28+r*.34*Math.sin(q+.21)],[r*Math.cos(q),size*.28+r*.5*Math.sin(q)]],color,2);
+      }
+      break;
+    case 'doctor-strange':
+      circleSigil(c,r,color,-t*tau);
+      streak([[0,-r*.73],[0,0],[r*.46,0]],'#fff9cf',3);break;
+    case 'scarlet-witch':
+      glow(c,0,0,r*1.7,'#f20051ba');
+      for(let j=0;j<3;j++){c.rotate(t*3+.72);path(c,hex(0,0,r*1.66,2*r),'#ca06301f',color,2)}
+      break;
+    case 'loki':
+      glow(c,0,0,r,color);c.rotate(t*tau);
+      path(c,[[0,-r],[r*.55,0],[0,r],[-r*.55,0]],'#22ff8044',color,3);
+      break;
+    case 'star-lord':
+      streak([[dx,dy],[x,y]],index?'#6fefff':'#ff8749',4);
+      glow(c,x,y,size*.32,index?'#6fefff':'#ff8749');break;
+    case 'hawkeye':
+    case 'war-machine':
+    case 'falcon':{
+      const lift=skill==='hawkeye'?0:Math.sin(travel*Math.PI)*size*.89;
+      streak([[x+dx*.27,y+dy*.27-lift],[x,y-lift]],color,skill==='hawkeye'?2:5);
+      ellipse(c,x,y-lift,size*.046,size*.046,'white');
+      if(travel===1)glow(c,0,0,r,'#ffb55e');
+      break;
+    }
+    default:path(c,hex(0,0,r*1.4,r*1.6),color+'38',color,2);
   }
   c.restore();
 }
 function animateFx(dt){
   for(const e of effects){
     e.age+=dt;
+    if(e.age<0)continue;
     const {type,a,b,color,value}=e,t=Math.min(1,e.age/e.life);
     ctx.save();ctx.globalAlpha=1-t*t;
-    if(type==='attack'||type==='spell'){
-      const spell=type==='spell', x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t-size*.34;
-      const end=spell?b:{x,y:y+size*.34};
-      ctx.lineCap='round';ctx.shadowBlur=10;ctx.shadowColor=color;
-      ctx.beginPath();ctx.moveTo(spell?a.x:x-(b.x-a.x)*.22,spell?a.y-size*.34:y-(b.y-a.y)*.22);
-      ctx.lineTo(end.x,end.y-size*.34);ctx.lineWidth=spell?5:2;ctx.strokeStyle=color;ctx.stroke();
-      glow(ctx,x,y,size*.14,color);
-      if(spell){
-        signature(e,t);
-        const radius=size*(.12+t*.41);
-        path(ctx,hex(b.x,b.y,radius*2,radius),color+'38',color,2);
-        for(let j=0;j<7;j++)ellipse(ctx,b.x+Math.cos(j*2.4)*radius,b.y-size*.32+Math.sin(j*2.4)*radius,3,3,color);
+    if(type==='attack'){
+      const dx=b.x-a.x,dy=b.y-a.y,x=a.x+dx*t,y=a.y+dy*t-size*.34;
+      ctx.lineCap='round';ctx.shadowBlur=7;ctx.shadowColor=color;
+      if(value.range>1){
+        streak([[x-dx*.19,y-dy*.19],[x,y]],color,2.3);
+        glow(ctx,x,y,size*.136,color);
+      }else{
+        ctx.translate(b.x,b.y-size*.35);ctx.rotate(Math.atan2(dy,dx)+.52);
+        path(ctx,[[-size*.24,0],[0,-size*.045],[size*.24,0],[0,size*.045]],color);
       }
-    }else{
+    }else if(type==='spell')signature(e,t);
+    else{
       const cast=type==='cast';
-      if(type==='heal'||type==='guard'||(cast && e.skill==='boost')){
+      if(type==='heal'||type==='guard'){
         const r=size*(.22+t*.24);
         ellipse(ctx,b.x,b.y-size*.25*t,r,r*.48,null,color,2);
         glow(ctx,b.x,b.y-size*.3,r,color+'aa');
+        if(e.skill==='wong'||e.skill==='doctor-strange'){
+          ctx.save();ctx.translate(b.x,b.y-size*.31);
+          circleSigil(ctx,r,e.skill==='wong'?'#ffb44d':color,t*tau);
+          ctx.restore();
+        }
       }
       label(b.x+(cast?0:size*.23),b.y-size*((cast?.87:.45)+t*.49),(type==='heal'?'+':'')+value,color,Math.max(11,size*(cast?.16:.145)));
     }
@@ -276,6 +368,7 @@ function draw(now,dt){
     }
   }
   const list=fight?fight.fighters:preview;
+  heroStage?.prepare(list,now);
   list.slice().sort((a,b)=>a.pos-b.pos).forEach(f=>drawFigure(f,now));
   animateFx(dt);
 }

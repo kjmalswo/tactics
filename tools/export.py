@@ -8,8 +8,12 @@ root = Path(__file__).resolve().parents[1]
 html = (root / 'index.html').read_text(encoding='utf-8')
 style = (root / 'style.css').read_text(encoding='utf-8')
 html = html.replace('<link rel="stylesheet" href="style.css">', f'<style>{style}</style>')
-for filename in ['game-db.js', 'engine.js', 'arena.js', 'ui.js']:
+for filename in ['game-db.js', 'engine.js', 'models.js', 'arena.js', 'ui.js']:
     source = (root / filename).read_text(encoding='utf-8')
+    if filename == 'models.js':
+        models = {p.stem: base64.b64encode(p.read_bytes()).decode()
+                  for p in (root / 'models').glob('*.glb')}
+        source = 'window.EmbeddedGLB=' + json.dumps(models) + ';' + source
     if filename == 'arena.js':
         images = {p.stem: 'data:image/png;base64,' + base64.b64encode(p.read_bytes()).decode()
                   for p in (root / 'art').glob('*.png')}

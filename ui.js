@@ -32,7 +32,7 @@ function setButton(id,svg,key,handler){
 function card(id,index,merge=false){
   if(id==null)return '<div class="empty" aria-label="'+T.sold+'">'+icon('star')+'</div>';
   const u=unit(id);
-  return '<button class="card" data-index="'+index+'" data-id="'+id+'" style="--tier:'+R.colors[u.cost]+';--accent:#'+u.art[2]+'"><img alt="" draggable="false" src="'+portraits[id].src+'">'+coin(u.cost)+'<span class="name">'+u.name+'<small>'+u.role+'</small></span>'+(merge?'<span class="badge">'+T.merge+'</span>':'')+'</button>';
+  return '<button class="card" data-index="'+index+'" data-id="'+id+'" style="--tier:'+R.colors[u.cost]+';--accent:#'+u.color+'"><img alt="" draggable="false" src="'+portraits[id].src+'">'+coin(u.cost)+'<span class="name">'+u.name+'<small>'+u.role+'</small></span>'+(merge?'<span class="badge">'+T.merge+'</span>':'')+'</button>';
 }
 function details(p){
   const u=unit(p.id),g=R.growth[p.star-1];
@@ -171,12 +171,19 @@ function guide(){
     $('cancel').onclick=()=>modal.close();$('restart').onclick=restart;
   };
 }
+let bookId=0;
+function showHero(id){
+  bookId=id;
+  const u=unit(id),key=u.model;
+  const url=window.EmbeddedGLB?'data:model/gltf-binary;base64,'+window.EmbeddedGLB[key]:'models/'+key+'.glb';
+  $('info').innerHTML='<div class="showcase" style="--accent:#'+u.color+'"><div id="turntable"><img src="'+portraits[id].src+'" alt="'+u.name+'"></div><small>'+ (heroStage?T.turn:'')+'</small></div><section>'+details({id,star:1})+'<a download="'+key+'.glb" href="'+url+'">↓ '+T.modelFile+'</a></section>';
+  modal.querySelectorAll('.card').forEach(el=>el.setAttribute('aria-pressed',+el.dataset.id===id));
+  modal.scrollTop=0;
+}
 function book(){
-  dialog('<h2>'+T.book+'</h2><div id="info">'+details({id:0,star:1})+'</div><div class="catalog">'+units.map((u,i)=>card(i,i)).join('')+'</div>',true);
-  modal.querySelectorAll('.card').forEach(el=>el.onclick=()=>{
-    $('info').innerHTML=details({id:+el.dataset.id,star:1});
-    modal.scrollTop=0;
-  });
+  dialog('<h2>'+T.book+'</h2><div id="info"></div><div class="catalog">'+units.map((u,i)=>card(i,i)).join('')+'</div>',true);
+  modal.querySelectorAll('.card').forEach(el=>el.onclick=()=>showHero(+el.dataset.id));
+  showHero(bookId);
 }
 function restart(){
   modal.close();state=startGame();commit('upgrade');
@@ -216,7 +223,8 @@ function frame(now){
     }
     $('play').textContent=T.fighting+' · '+Math.max(0,Math.ceil(R.seconds-fight.time));
   }
-  draw(now,delta);
+  if(modal.open && modal.classList.contains('book'))heroStage?.inspect(bookId,now);
+  else draw(now,delta);
   requestAnimationFrame(frame);
 }
 document.title=T.title;
