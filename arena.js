@@ -172,7 +172,7 @@ function drawFigure(f,now){
   const sign=f.side?1:-1;
   const swing=Math.sin(Math.PI*(f.swing||0)/R.swingTime);
   const img=portraits[f.id],scale=1+(f.star-1)*.065;
-  const h=w*(units[f.id]?1.08:1.04)*scale*(f.giant?f.u.scale:1);
+  const h=w*(units[f.id]?1.18:1.04)*scale*(f.giant?f.u.scale:1);
   const chosen=!f.side && selected===f.pos-half;
   ellipse(ctx,x,y,w*.34,w*.125,'#060b2099',chosen?'#ffde75':f.side?'#ff878c':'#7ce8f4',chosen?3:1);
   if(f.shield)glow(ctx,x,y-h*.3,w*.59,'#79d9ffdb');
@@ -183,7 +183,7 @@ function drawFigure(f,now){
   if(f.flash)ctx.filter='brightness(1.8)';
   if(!heroStage?.sprite(f,ctx,h) && img.naturalWidth){
     ctx.rotate(-swing*.14);
-    ctx.drawImage(img,-h/2,-h*(units[f.id]?.94:.88),h,h);
+    ctx.drawImage(img,-h/2,-h*(units[f.id]?(f.u.model==="falcon"?.85:.94):.88),h,h);
   }
   ctx.restore();
   if(f.shield)ellipse(ctx,x,y-h*.33,w*.416,h*.456,null,'#a5eeff',1.7);

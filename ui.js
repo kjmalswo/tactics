@@ -175,8 +175,19 @@ let bookId=0;
 function showHero(id){
   bookId=id;
   const u=unit(id),key=u.model;
-  const url=window.EmbeddedGLB?'data:model/gltf-binary;base64,'+window.EmbeddedGLB[key]:'models/'+key+'.glb';
+  const url=window.EmbeddedGLB?'#':'models/'+key+'.glb';
   $('info').innerHTML='<div class="showcase" style="--accent:#'+u.color+'"><div id="turntable"><img src="'+portraits[id].src+'" alt="'+u.name+'"></div><small>'+ (heroStage?T.turn:'')+'</small></div><section>'+details({id,star:1})+'<a download="'+key+'.glb" href="'+url+'">↓ '+T.modelFile+'</a></section>';
+  if(window.EmbeddedGLB){
+    const link=$('info').querySelector('a[download]');
+    link.onclick=async event=>{
+      event.preventDefault();
+      const data=await embeddedModel(key);
+      const file=document.createElement('a');
+      file.href=URL.createObjectURL(new Blob([data],{type:'model/gltf-binary'}));
+      file.download=link.download;file.click();
+      setTimeout(()=>URL.revokeObjectURL(file.href),30000);
+    };
+  }
   modal.querySelectorAll('.card').forEach(el=>el.setAttribute('aria-pressed',+el.dataset.id===id));
   modal.scrollTop=0;
 }

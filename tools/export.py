@@ -1,5 +1,6 @@
 """Bundle the browser game and its art into a self-contained HTML file."""
 import base64
+import gzip
 import json
 import sys
 from pathlib import Path
@@ -11,7 +12,7 @@ html = html.replace('<link rel="stylesheet" href="style.css">', f'<style>{style}
 for filename in ['game-db.js', 'engine.js', 'models.js', 'arena.js', 'ui.js']:
     source = (root / filename).read_text(encoding='utf-8')
     if filename == 'models.js':
-        models = {p.stem: base64.b64encode(p.read_bytes()).decode()
+        models = {p.stem: base64.b64encode(gzip.compress(p.read_bytes(),compresslevel=5,mtime=0)).decode()
                   for p in (root / 'models').glob('*.glb')}
         source = 'window.EmbeddedGLB=' + json.dumps(models) + ';' + source
     if filename == 'arena.js':

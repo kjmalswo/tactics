@@ -170,6 +170,7 @@ window.GAME_DB = {
   ],
   "creep": {
     "name": "수정 게",
+    "model": "crystal-crab",
     "cost": 0,
     "role": "크립",
     "hp": 310,
@@ -217,7 +218,7 @@ window.GAME_DB = {
     "put": "자동 배치",
     "back": "대기석으로",
     "book": "영웅 도감",
-    "turn": "드래그하여 3D 모델 회전",
+    "turn": "드래그로 회전 · 탭 또는 휠로 확대",
     "modelFile": "3D 모델 저장",
     "help": "게임 방법",
     "sound": "효과음",

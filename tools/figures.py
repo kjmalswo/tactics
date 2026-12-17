@@ -1,106 +1,50 @@
-"""Run blender -b -t 2 -P tools/figures.py from the repository root."""
-import bpy as b, json, math, sys, os
-from mathutils import Vector
-from math import sin, cos, pi
-db=json.loads(open("game-db.js").read().split('=',1)[1].strip().rstrip(';'))
-s=b.context.scene
-b.ops.wm.read_factory_settings(use_empty=True)
-s=b.context.scene
-s.render.engine='CYCLES'
-s.cycles.samples=18
-s.cycles.max_bounces=3
-s.cycles.use_denoising=False
-s.render.resolution_x=s.render.resolution_y=400
-s.render.resolution_percentage=100
-s.render.film_transparent=True
-s.render.image_settings.file_format='PNG'
-s.view_settings.view_transform='AgX'
-s.view_settings.look='AgX - Medium High Contrast'
-s.world=b.data.worlds.new('mist')
-s.world.color=(.24,.31,.48)
-def aim(o,target=(0,0,1.56)):
-    o.rotation_euler=(Vector(target)-o.location).to_track_quat('-Z','Y').to_euler()
-b.ops.object.camera_add(location=(-3,-11,4.6))
-s.camera=b.context.object
-s.camera.data.type='ORTHO'
-s.camera.data.ortho_scale=4.35
-aim(s.camera)
-for loc,energy,rgb,size in [((-4,-5,7),800,(1,.84,.68),4),((3,2,5),1350,(.45,.82,1),3),((1,-4,3),180,(.65,.8,1),4),((-3,2,3),580,(1,.52,.24),2)]:
-    b.ops.object.light_add(type='AREA',location=loc)
-    o=b.context.object
-    aim(o)
-    o.data.energy=energy
-    o.data.color=rgb
-    o.data.shape='DISK'
-    o.data.size=size
-def mat(c,metal=.35,e=0):
-    m=b.data.materials.new(c)
-    m.use_nodes=True
-    p=m.node_tree.nodes['Principled BSDF'].inputs
-    rgb=[(int(c[k:k+2],16)/255)**2.2 for k in (0,2,4)]+[1]
-    p['Base Color'].default_value=rgb
-    p['Metallic'].default_value=metal
-    p['Roughness'].default_value=.33
-    p['Emission Color'].default_value=rgb
-    p['Emission Strength'].default_value=e
-    return m
-gold=mat('fdb342',.75)
-dark=mat('15142b',.18)
-steel=mat('6e83a3',.78)
-ivory=mat('ffedc6',.45)
-ice=mat('bbdafa',.65)
-black=mat('08071a',.1)
-def finish(m,scale,rot=(0,0,0),smooth=True):
-    o=b.context.object
-    o.scale=scale
-    o.rotation_euler=rot
-    o.data.materials.append(m)
-    if smooth:
-        for p in o.data.polygons:p.use_smooth=True
-    return o
-def ball(x,y,z,a,d,h,m,r=0):
-    b.ops.mesh.primitive_uv_sphere_add(segments=36,ring_count=24,location=(x,y,z))
-    return finish(m,(a,d,h),(0,r,0))
-def cone(x,y,z,a,d,h,m,n=32,r=0):
-    b.ops.mesh.primitive_cone_add(vertices=n,radius1=a,radius2=d,depth=h,location=(x,y,z))
-    return finish(m,(1,1,1),(0,r,0),n>10)
-def rod(p,q,a,m,d=None,n=24):
-    v=Vector(q)-Vector(p)
-    o=cone(*((Vector(p)+Vector(q))/2),a,a if d is None else d,v.length,m,n)
-    o.rotation_euler=v.to_track_quat('Z','Y').to_euler()
-def line(pts,a,m):
-    for p,q in zip(pts,pts[1:]):rod(p,q,a,m)
-    for p in pts[1:-1]:ball(*p,a,a,a,m)
-def ring(x,y,z,a,w,m,flat=False):
-    b.ops.mesh.primitive_torus_add(major_radius=a,minor_radius=w,major_segments=48,minor_segments=12,location=(x,y,z))
-    return finish(m,(1,1,1),(0 if flat else pi/2,0,0))
-def gem(x,y,z,a,m):
-    for i in [-1,1]:rod((x,y,z),(x,y,z+i*a*1.65),a,m,0,5)
-def horn(pts,m):
-    for j,(p,q) in enumerate(zip(pts,pts[1:])):
-        rod(p,q,.16-j*.05,m,max(0,.15-j*.06))
-def figure(u):
-    hat,w,c,g=u['art']
-    coat=mat(c,.48)
-    glow=mat(g,.15,2.5)
-    trim=ice if hat in ['wolf','fins','wing','cat'] else gold
-    tank=u['role']=='수호'
-    if hat=='crab':
-        ball(0,0,1,.85,.66,.6,coat)
-        for i in [-1,1]:
-            for j in range(3):
-                x=i*(.89+j*.24)
-                line([(0,0,1),(x,j*.48-.6,.81),(x*1.18,j*.5-.8,.04)],.1,steel)
-                rod((.3*i,0,1.3),(.45*i,j*.33-.4,1.94-j*.13),.28,glow,0,5)
-            ball(i*.27,-.63,1,.1,.08,.14,glow)
-            ball(i*1.16,-.76,1.2,.38,.32,.4,coat)
-            for j in [-1,1]:cone(1.16*i+j*.15,-.76,1.6,.17,0,.52,trim,8,-j*.36)
-        return
+"""Build the Sculta crystal crab used for neutral opponents."""
+import heroes as h
+from heroes import vec, rod, orb, lock, shell, bezier, np, ink, steel, black, silver, sides, Path, tempfile, subprocess
 
-for idx,u in [(len(db['units']),db['creep'])]:
-    if os.path.exists('art/%s.png'%idx):continue
-    for o in list(s.objects):
-        if o.type=='MESH':b.data.objects.remove(o,do_unlink=True)
-    figure(u)
-    s.render.filepath=os.path.abspath('art/%s.png'%idx)
-    b.ops.render.render(write_still=True)
+def crystal_crab():
+    h.lines=[]
+    h.assets={}
+    h.joint='body'
+    u=h.db['creep']
+    ruby='*'+u['art'][2]
+    magenta='+'+u['light']
+    shell('*311934',[(2.13,1.92,1.67),(2.5,2.86,2.25),(3.28,3.63,2.66),(4.11,3.244,2.507),(4.9,2.27,1.89)],48)
+    for j in range(6):
+        orb('*66315b',0,1.971-j*.533,3.021,2.62,.58,.962)
+    for j in range(9):
+        t=j*.756
+        p=vec(1.872*np.sin(t),1.467*np.cos(t),4.377)
+        q=p*vec(1.48,1.454,1)+vec(0,0,1.362+.636*np.cos(j*4))
+        rod('*cd4786',p,q,.672,.31,6)
+        rod(magenta,q,q+vec(0,0,.537),.315,.003,6)
+    rod(ruby,(0,0,4.562),(0,0,7.63),1.2,.62,7)
+    rod(magenta,(0,0,7.629),(0,0,8.671),.62,.002,7)
+    for i in sides:
+        orb(ruby,i*1.68,.15,4.39,2.201,2.415,.956,17*i,40)
+        for j in range(3):
+            a=vec(i*(.822+j*.564),2.51-j*.216,3.631+.201*j)
+            orb(ink,*a,.49,.42,.482)
+            orb(magenta,*(a+vec(0,.28,0)),.29,.271,.304)
+        for j in range(4):
+            a=vec(i*2.41,1.761-1.21*j,3.064)
+            b=vec(i*(5.342+.79*np.sin(j)),2.561-j*2.176,3.414-.041*j)
+            c=vec(i*(7.798-.244*j),2.886-j*2.668,.04)
+            rod('*'+steel,a,b,.472,.352,12)
+            orb('*'+ink,*b,.532,.551,.554)
+            lock(ruby,bezier(b,b+vec(i*1.747,0,-1.21),c),np.linspace(.456,.025,12),12)
+            for t in [.401,.552,.703]:
+                rod('*'+ink,a+(b-a)*t,a+(b-a)*(t+.09),.476,.462,12)
+        a=vec(i*2.44,.256,3.41);b=vec(i*5.195,2.616,3.256)
+        rod('*'+ink,a,b,.761,.637)
+        orb(ruby,*b,1.157,1.377,1.167,-i*13,40)
+        for k in sides:
+            p=bezier(b,b+vec(i*k*1.837,1.517,.284),b+vec(i*k*1.61,2.627,1.633),b+vec(i*k*.276,2.651,2.816))
+            lock('*b54285',p,np.linspace(.768,.046,len(p)),18)
+            for t in [5,7,9]:
+                rod('*'+silver,p[t],p[t]+vec(-i*k*.592,0,.321),.195,.005,7)
+    with tempfile.TemporaryDirectory() as td:
+        for k,v in h.assets.items():Path(td,k).write_text(v)
+        Path(td,'scene.sculta').write_text('\n'.join(h.lines))
+        subprocess.run(['node','tools/sculta.mjs',td,'models/'+u['model']+'.glb'],check=True)
+if __name__=='__main__':crystal_crab()
