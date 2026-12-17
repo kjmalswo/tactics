@@ -161,19 +161,37 @@ function label(x,y,text,color,font){
   ctx.font='bold '+font+'px sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#060f24';
   ctx.strokeText(text,x,y);ctx.fillStyle=color;ctx.fillText(text,x,y);
 }
-function drawFigure(f,now){
-  if(f.hp<=0)return;
+function figureBox(f){
   let {x,y,w}=centers[f.pos];
   if(f.slide){
     const t=f.slide/R.move;
     x+=(centers[f.from].x-x)*t;
     y+=(centers[f.from].y-y)*t-Math.sin(t*Math.PI)*w*.11;
   }
-  const sign=f.side?1:-1;
-  const swing=Math.sin(Math.PI*(f.swing||0)/R.swingTime);
-  const img=portraits[f.id],scale=1+(f.star-1)*.065;
+  const scale=1+(f.star-1)*.065;
   const h=w*(units[f.id]?1.18:1.04)*scale*(f.giant?f.u.scale:1);
-  const chosen=!f.side && selected===f.pos-half;
+  return {x,y,w,h};
+}
+function figureAt(list,clientX,clientY){
+  const box=canvas.getBoundingClientRect(),px=clientX-box.left,py=clientY-box.top;
+  let best=null,distance=Infinity;
+  for(const f of list){
+    if(!f.hp)continue;
+    const {x,y,w,h}=figureBox(f);
+    const dx=Math.abs(px-x)/w,dy=(y-py)/h;
+    const score=dx*dx+(dy-.42)**2;
+    if(dx<.35 && dy>=-.07 && dy<=.97 && score<distance){best=f;distance=score}
+  }
+  if(best)return best;
+  const cell=hit(clientX,clientY);
+  return list.find(f=>f.hp && f.pos===cell);
+}
+function drawFigure(f,now){
+  if(f.hp<=0)return;
+  const {x,y,w,h}=figureBox(f),sign=f.side?1:-1;
+  const swing=Math.sin(Math.PI*(f.swing||0)/R.swingTime);
+  const img=portraits[f.id];
+  const chosen=f===watching || (!f.side && selected===f.pos-half);
   ellipse(ctx,x,y,w*.34,w*.125,'#060b2099',chosen?'#ffde75':f.side?'#ff878c':'#7ce8f4',chosen?3:1);
   if(f.shield)glow(ctx,x,y-h*.3,w*.59,'#79d9ffdb');
   ctx.save();

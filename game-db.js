@@ -90,6 +90,12 @@ window.GAME_DB = {
     "seconds": 40,
     "tick": 0.05,
     "move": 0.32,
+    "synergyStart": 2,
+    "critMultiplier": 1.5,
+    "killCap": 4,
+    "comboCap": 5,
+    "recoveryInterval": 1,
+    "panelInterval": 0.2,
     "armorBase": 100,
     "manaHit": 12,
     "manaHurt": 6,
@@ -145,28 +151,40 @@ window.GAME_DB = {
     {"foe": "월식 기사단", "team": [2, 2, 3, 3, 4, 4, 5, 5], "elite": 5},
     {"foe": "천공의 왕좌", "team": [2, 3, 3, 4, 4, 5, 5, 5], "elite": 6}
   ],
+  "synergies": {
+    "첨단기술": {"desc": "전투 시작 시 최대 체력의 {barrier}% 보호막 · 공격 및 피격 마나 +{charge}%", "per": {"barrier": 5, "charge": 10}},
+    "특수요원": {"desc": "기본 공격 치명타 확률 +{crit}% · 모든 피해 +{damage}%", "per": {"crit": 9, "damage": 4}},
+    "초인": {"desc": "최대 체력 +{health}% · 매초 최대 체력의 {regen}% 회복", "per": {"health": 6, "regen": 1}},
+    "우주종족": {"desc": "처치마다 피해와 공격 속도 +{hunter}% · 최대 {killCap}회", "per": {"hunter": 7}},
+    "신비": {"desc": "주문력 +{power}% · 매초 마나 +{mana}", "per": {"power": 6, "mana": 1}},
+    "수호자": {"desc": "방어력과 마법 저항력 +{resist}", "per": {"resist": 9}},
+    "사수": {"desc": "공격 속도 +{haste}% · 원거리 공격력 +{ranged}%", "per": {"haste": 6, "ranged": 5}},
+    "침투자": {"desc": "전투 시작 시 적 후방으로 기습 · 모든 피해 +{ambush}%", "per": {"ambush": 7}},
+    "격투가": {"desc": "같은 적 연속 공격 시 매번 기본 공격 피해 +{combo}% · 최대 {comboCap}회 중첩", "per": {"combo": 4}},
+    "마법사": {"desc": "스킬 피해 +{magic}% · 효과 반경 또는 대상 수 +{reach}", "per": {"magic": 6, "reach": 1}}
+  },
   "units": [
-    {"name": "워머신", "cost": 1, "role": "수호", "hp": 795, "armor": 45, "ad": 49, "speed": 0.71, "range": 1, "mana": 78, "start": 30, "basic": "건틀릿 타격", "skill": "어깨 미사일 포화", "desc": "어깨 발사기로 목표와 그 주변 1칸에 미사일을 퍼붓고 장갑 보호막을 얻는다.", "effect": "war-machine", "power": 118, "model": "war-machine", "color": "525e73", "light": "ff835c", "radius": 1, "shield": 175},
-    {"name": "블랙위도우", "cost": 1, "role": "돌격", "hp": 620, "armor": 27, "ad": 54, "speed": 0.9, "range": 1, "mana": 60, "start": 24, "basic": "전기봉 연격", "skill": "위도우 바이트", "desc": "손목의 전기 충격기로 적 하나에게 피해를 입히고 1.6초간 기절시킨다.", "effect": "black-widow", "power": 190, "model": "black-widow", "color": "85343a", "light": "78dfff", "stun": 1.6},
-    {"name": "호크아이", "cost": 1, "role": "사수", "hp": 465, "armor": 15, "ad": 62, "speed": 0.85, "range": 5, "mana": 72, "start": 24, "basic": "정밀 사격", "skill": "트릭 애로우", "desc": "가까운 적 셋에게 각각 폭발 화살을 쏜다.", "effect": "hawkeye", "power": 152, "model": "hawkeye", "color": "694483", "light": "daa5ff", "count": 3},
-    {"name": "팔콘", "cost": 1, "role": "사수", "hp": 530, "armor": 22, "ad": 52, "speed": 0.82, "range": 3, "mana": 72, "start": 24, "basic": "윙 블래스터", "skill": "레드윙 공습", "desc": "레드윙을 보내 가장 먼 적과 주변 1칸을 폭격한다.", "effect": "falcon", "power": 175, "model": "falcon", "color": "8a2b38", "light": "ff7057", "radius": 1},
-    {"name": "스타로드", "cost": 1, "role": "사수", "hp": 500, "armor": 18, "ad": 51, "speed": 0.92, "range": 4, "mana": 60, "start": 24, "basic": "쌍권총 사격", "skill": "엘리멘트 건", "desc": "양손의 총으로 화염탄과 냉각탄을 연사해 한 적에게 두 번 피해를 주고 잠시 얼린다.", "effect": "star-lord", "delay": 0.15, "power": 116, "model": "star-lord", "color": "912c43", "light": "7debff", "stun": 0.75, "count": 2},
-    {"name": "웡", "cost": 1, "role": "지원", "hp": 600, "armor": 28, "ad": 42, "speed": 0.74, "range": 3, "mana": 78, "start": 30, "basic": "마력 채찍", "skill": "카마르타지의 결계", "desc": "주황색 마법진을 열어 체력 비율이 낮은 아군 둘을 보호막으로 감싼다.", "effect": "wong", "power": 193, "model": "wong", "color": "803851", "light": "ffb843", "count": 2},
-    {"name": "버키", "cost": 1, "role": "돌격", "hp": 680, "armor": 32, "ad": 58, "speed": 0.76, "range": 1, "mana": 66, "start": 18, "basic": "강철 주먹", "skill": "윈터 솔저의 강타", "desc": "금속 팔로 적을 강타한다. 방어력이 높은 적일수록 추가 피해가 크다.", "effect": "bucky", "power": 208, "model": "bucky", "color": "516684", "light": "d2ebff", "armorRatio": 1.7},
-    {"name": "샹치", "cost": 2, "role": "돌격", "hp": 735, "armor": 32, "ad": 65, "speed": 0.87, "range": 1, "mana": 78, "start": 24, "basic": "용의 권법", "skill": "텐 링즈", "desc": "열 개의 링을 연달아 발사해 주변 2칸 안의 적에게 번갈아 피해를 준다.", "effect": "shang-chi", "delay": 0.033, "power": 43, "model": "shang-chi", "color": "af2925", "light": "ffb737", "count": 10, "radius": 2},
-    {"name": "데드풀", "cost": 2, "role": "돌격", "hp": 720, "armor": 30, "ad": 62, "speed": 0.92, "range": 1, "mana": 72, "start": 24, "basic": "카타나 베기", "skill": "쌍검 난무와 재생", "desc": "쌍검으로 두 번 베고 힐링 팩터로 잃은 체력의 32%를 회복한다.", "effect": "deadpool", "delay": 0.13, "power": 126, "model": "deadpool", "color": "922331", "light": "ff6464", "count": 2, "ratio": 0.32},
-    {"name": "캡틴아메리카", "cost": 2, "role": "수호", "hp": 900, "armor": 50, "ad": 52, "speed": 0.69, "range": 1, "mana": 90, "start": 42, "basic": "방패 가격", "skill": "비브라늄 방패 투척", "desc": "방패가 적 셋 사이를 튕기며 잠시 기절시키고 돌아와 자신에게 보호막을 준다.", "effect": "captain-america", "delay": 0.105, "power": 112, "model": "captain-america", "color": "244f96", "light": "a6d5ff", "count": 3, "stun": 0.7, "shield": 218},
-    {"name": "블랙팬서", "cost": 2, "role": "돌격", "hp": 685, "armor": 36, "ad": 70, "speed": 0.93, "range": 1, "mana": 72, "start": 36, "basic": "비브라늄 발톱", "skill": "검은 표범의 사냥", "desc": "체력 비율이 가장 낮고 접근 가능한 적에게 도약해 잃은 체력에 비례한 추가 피해를 준다.", "effect": "black-panther", "power": 228, "model": "black-panther", "color": "422675", "light": "c378ff", "ratio": 0.23},
-    {"name": "앤트맨", "cost": 3, "role": "수호", "hp": 990, "armor": 48, "ad": 62, "speed": 0.73, "range": 1, "mana": 96, "start": 36, "basic": "핌 입자 펀치", "skill": "자이언트맨", "desc": "거대화하며 주변 1칸을 짓밟는다. 보호막을 얻고 4초간 기본 공격이 강화된다.", "effect": "ant-man", "power": 183, "model": "ant-man", "color": "9b3046", "light": "ff7b6e", "radius": 1, "shield": 320, "duration": 4, "multiplier": 1.7, "scale": 1.42},
-    {"name": "베놈", "cost": 3, "role": "돌격", "hp": 920, "armor": 37, "ad": 76, "speed": 0.85, "range": 1, "mana": 78, "start": 24, "basic": "심비오트 발톱", "skill": "공생체 포식", "desc": "촉수로 붙든 적을 물어뜯어 실제로 입힌 피해의 70%만큼 회복한다.", "effect": "venom", "power": 374, "model": "venom", "color": "374564", "light": "dde9ff", "ratio": 0.7},
-    {"name": "스파이더맨", "cost": 3, "role": "돌격", "hp": 760, "armor": 34, "ad": 69, "speed": 0.94, "range": 1, "mana": 72, "start": 42, "basic": "거미 주먹", "skill": "웹 스네어", "desc": "가장 먼 적을 거미줄로 묶고 빈칸이 있으면 자기 옆으로 당긴다. 2초간 기절시킨다.", "effect": "spider-man", "power": 265, "model": "spider-man", "color": "b92438", "light": "f4fbff", "stun": 2},
-    {"name": "비전", "cost": 3, "role": "마법", "hp": 655, "armor": 26, "ad": 58, "speed": 0.85, "range": 4, "mana": 84, "start": 36, "basic": "광자탄", "skill": "마인드 스톤 광선", "desc": "이마의 스톤으로 직선상의 모든 적을 관통하며 방어력의 절반을 무시한다.", "effect": "vision", "power": 307, "model": "vision", "color": "306d83", "light": "ffde5e", "width": 0.68, "ignore": 0.5},
-    {"name": "아이언맨", "cost": 4, "role": "사수", "hp": 750, "armor": 32, "ad": 86, "speed": 0.95, "range": 4, "mana": 84, "start": 36, "basic": "리펄서 블래스트", "skill": "유니빔", "desc": "아크 리액터에서 강력한 광선을 발사해 일직선상의 적을 관통한다. 첫 대상에게 추가 피해를 준다.", "effect": "iron-man", "power": 365, "model": "iron-man", "color": "bd202c", "light": "79f4ff", "width": 0.84, "bonus": 168},
-    {"name": "헐크", "cost": 4, "role": "수호", "hp": 1260, "armor": 59, "ad": 79, "speed": 0.7, "range": 1, "mana": 102, "start": 42, "basic": "감마 펀치", "skill": "헐크 스매시", "desc": "양 주먹으로 지면을 강타해 주변 1칸의 적을 1.5초간 기절시키고 적중한 수만큼 체력을 회복한다.", "effect": "hulk", "power": 255, "model": "hulk", "color": "427c42", "light": "adff69", "radius": 1, "stun": 1.5, "heal": 95},
-    {"name": "로키", "cost": 4, "role": "마법", "hp": 725, "armor": 27, "ad": 64, "speed": 0.86, "range": 4, "mana": 96, "start": 48, "basic": "치타우리 셉터", "skill": "기만의 환영", "desc": "셉터로 적을 공격한다. 빈칸에 기본 공격을 하는 분신 하나를 소환한다. 재시전하면 분신을 교체한다.", "effect": "loki", "power": 280, "model": "loki", "color": "17684e", "light": "68ffb6", "copyHP": 0.52, "copyAD": 0.66},
-    {"name": "토르", "cost": 5, "role": "돌격", "hp": 1240, "armor": 52, "ad": 104, "speed": 0.91, "range": 1, "mana": 108, "start": 48, "basic": "스톰브레이커", "skill": "천둥의 신", "desc": "스톰브레이커에 번개를 불러 적 다섯에게 연쇄 낙뢰를 떨어뜨린다. 맞은 적은 잠시 기절한다.", "effect": "thor", "delay": 0.062, "power": 432, "model": "thor", "color": "275098", "light": "76eaff", "count": 5, "falloff": 0.88, "stun": 0.95},
-    {"name": "스칼렛위치", "cost": 5, "role": "마법", "hp": 820, "armor": 33, "ad": 73, "speed": 0.87, "range": 4, "mana": 108, "start": 48, "basic": "염동력 탄환", "skill": "혼돈 마법 · 헥스", "desc": "적이 가장 밀집한 곳에 헥스를 펼쳐 주변 1칸에 피해를 주고 현재 마나의 절반을 지운다.", "effect": "scarlet-witch", "power": 495, "model": "scarlet-witch", "color": "991532", "light": "ff365b", "radius": 1, "drain": 0.5},
-    {"name": "닥터스트레인지", "cost": 5, "role": "지원", "hp": 850, "armor": 36, "ad": 70, "speed": 0.83, "range": 4, "mana": 108, "start": 54, "basic": "엘드리치 볼트", "skill": "아가모토의 눈", "desc": "시간을 되감아 체력 비율이 낮은 아군 셋의 잃은 체력 일부를 회복하고 가까운 적 셋의 시간을 1.8초간 멈춘다.", "effect": "doctor-strange", "power": 176, "model": "doctor-strange", "color": "245582", "light": "70ffa7", "count": 3, "ratio": 0.4, "stun": 1.8}
+    {"name": "워머신", "cost": 1, "origin": "첨단기술", "role": "수호자", "hp": 795, "armor": 45, "ad": 49, "speed": 0.71, "range": 1, "mana": 78, "start": 30, "basic": "건틀릿 타격", "skill": "어깨 미사일 포화", "desc": "어깨 발사기로 목표와 그 주변 1칸에 미사일을 퍼붓고 장갑 보호막을 얻는다.", "effect": "war-machine", "power": 118, "model": "war-machine", "color": "525e73", "light": "ff835c", "radius": 1, "shield": 175},
+    {"name": "블랙위도우", "cost": 1, "origin": "특수요원", "role": "침투자", "hp": 620, "armor": 27, "ad": 54, "speed": 0.9, "range": 1, "mana": 60, "start": 24, "basic": "전기봉 연격", "skill": "위도우 바이트", "desc": "손목의 전기 충격기로 적 하나에게 피해를 입히고 1.6초간 기절시킨다.", "effect": "black-widow", "power": 190, "model": "black-widow", "color": "85343a", "light": "78dfff", "stun": 1.6},
+    {"name": "호크아이", "cost": 1, "origin": "특수요원", "role": "사수", "hp": 465, "armor": 15, "ad": 62, "speed": 0.85, "range": 5, "mana": 72, "start": 24, "basic": "정밀 사격", "skill": "트릭 애로우", "desc": "가까운 적 셋에게 각각 폭발 화살을 쏜다.", "effect": "hawkeye", "power": 152, "model": "hawkeye", "color": "694483", "light": "daa5ff", "count": 3},
+    {"name": "팔콘", "cost": 1, "origin": "첨단기술", "role": "사수", "hp": 530, "armor": 22, "ad": 52, "speed": 0.82, "range": 3, "mana": 72, "start": 24, "basic": "윙 블래스터", "skill": "레드윙 공습", "desc": "레드윙을 보내 가장 먼 적과 주변 1칸을 폭격한다.", "effect": "falcon", "power": 175, "model": "falcon", "color": "8a2b38", "light": "ff7057", "radius": 1},
+    {"name": "스타로드", "cost": 1, "origin": "우주종족", "role": "사수", "hp": 500, "armor": 18, "ad": 51, "speed": 0.92, "range": 4, "mana": 60, "start": 24, "basic": "쌍권총 사격", "skill": "엘리멘트 건", "desc": "양손의 총으로 화염탄과 냉각탄을 연사해 한 적에게 두 번 피해를 주고 잠시 얼린다.", "effect": "star-lord", "delay": 0.15, "power": 116, "model": "star-lord", "color": "912c43", "light": "7debff", "stun": 0.75, "count": 2},
+    {"name": "웡", "cost": 1, "origin": "신비", "role": "마법사", "hp": 600, "armor": 28, "ad": 42, "speed": 0.74, "range": 3, "mana": 78, "start": 30, "basic": "마력 채찍", "skill": "카마르타지의 결계", "desc": "주황색 마법진을 열어 체력 비율이 낮은 아군 둘을 보호막으로 감싼다.", "effect": "wong", "power": 193, "model": "wong", "color": "803851", "light": "ffb843", "count": 2},
+    {"name": "버키", "cost": 1, "origin": "특수요원", "role": "침투자", "hp": 680, "armor": 32, "ad": 58, "speed": 0.76, "range": 1, "mana": 66, "start": 18, "basic": "강철 주먹", "skill": "윈터 솔저의 강타", "desc": "금속 팔로 적을 강타한다. 방어력이 높은 적일수록 추가 피해가 크다.", "effect": "bucky", "power": 208, "model": "bucky", "color": "516684", "light": "d2ebff", "armorRatio": 1.7},
+    {"name": "샹치", "cost": 2, "origin": "신비", "role": "격투가", "hp": 735, "armor": 32, "ad": 65, "speed": 0.87, "range": 1, "mana": 78, "start": 24, "basic": "용의 권법", "skill": "텐 링즈", "desc": "열 개의 링을 연달아 발사해 주변 2칸 안의 적에게 번갈아 피해를 준다.", "effect": "shang-chi", "delay": 0.033, "power": 43, "model": "shang-chi", "color": "af2925", "light": "ffb737", "count": 10, "radius": 2},
+    {"name": "데드풀", "cost": 2, "origin": "초인", "role": "격투가", "hp": 720, "armor": 30, "ad": 62, "speed": 0.92, "range": 1, "mana": 72, "start": 24, "basic": "카타나 베기", "skill": "쌍검 난무와 재생", "desc": "쌍검으로 두 번 베고 힐링 팩터로 잃은 체력의 32%를 회복한다.", "effect": "deadpool", "delay": 0.13, "power": 126, "model": "deadpool", "color": "922331", "light": "ff6464", "count": 2, "ratio": 0.32},
+    {"name": "캡틴아메리카", "cost": 2, "origin": "특수요원", "role": "수호자", "hp": 900, "armor": 50, "ad": 52, "speed": 0.69, "range": 1, "mana": 90, "start": 42, "basic": "방패 가격", "skill": "비브라늄 방패 투척", "desc": "방패가 적 셋 사이를 튕기며 잠시 기절시키고 돌아와 자신에게 보호막을 준다.", "effect": "captain-america", "delay": 0.105, "power": 112, "model": "captain-america", "color": "244f96", "light": "a6d5ff", "count": 3, "stun": 0.7, "shield": 218},
+    {"name": "블랙팬서", "cost": 2, "origin": "초인", "role": "격투가", "hp": 685, "armor": 36, "ad": 70, "speed": 0.93, "range": 1, "mana": 72, "start": 36, "basic": "비브라늄 발톱", "skill": "검은 표범의 사냥", "desc": "체력 비율이 가장 낮고 접근 가능한 적에게 도약해 잃은 체력에 비례한 추가 피해를 준다.", "effect": "black-panther", "power": 228, "model": "black-panther", "color": "422675", "light": "c378ff", "ratio": 0.23},
+    {"name": "앤트맨", "cost": 3, "origin": "첨단기술", "role": "침투자", "hp": 990, "armor": 48, "ad": 62, "speed": 0.73, "range": 1, "mana": 96, "start": 36, "basic": "핌 입자 펀치", "skill": "자이언트맨", "desc": "거대화하며 주변 1칸을 짓밟는다. 보호막을 얻고 4초간 기본 공격이 강화된다.", "effect": "ant-man", "power": 183, "model": "ant-man", "color": "9b3046", "light": "ff7b6e", "radius": 1, "shield": 320, "duration": 4, "multiplier": 1.7, "scale": 1.42},
+    {"name": "베놈", "cost": 3, "origin": "우주종족", "role": "수호자", "hp": 920, "armor": 37, "ad": 76, "speed": 0.85, "range": 1, "mana": 78, "start": 24, "basic": "심비오트 발톱", "skill": "공생체 포식", "desc": "촉수로 붙든 적을 물어뜯어 실제로 입힌 피해의 70%만큼 회복한다.", "effect": "venom", "power": 374, "model": "venom", "color": "374564", "light": "dde9ff", "ratio": 0.7},
+    {"name": "스파이더맨", "cost": 3, "origin": "초인", "role": "침투자", "hp": 760, "armor": 34, "ad": 69, "speed": 0.94, "range": 1, "mana": 72, "start": 42, "basic": "거미 주먹", "skill": "웹 스네어", "desc": "가장 먼 적을 거미줄로 묶고 빈칸이 있으면 자기 옆으로 당긴다. 2초간 기절시킨다.", "effect": "spider-man", "power": 265, "model": "spider-man", "color": "b92438", "light": "f4fbff", "stun": 2},
+    {"name": "비전", "cost": 3, "origin": "첨단기술", "role": "사수", "hp": 655, "armor": 26, "ad": 58, "speed": 0.85, "range": 4, "mana": 84, "start": 36, "basic": "광자탄", "skill": "마인드 스톤 광선", "desc": "이마의 스톤으로 직선상의 모든 적을 관통하며 방어력의 절반을 무시한다.", "effect": "vision", "power": 307, "model": "vision", "color": "306d83", "light": "ffde5e", "width": 0.68, "ignore": 0.5},
+    {"name": "아이언맨", "cost": 4, "origin": "첨단기술", "role": "사수", "hp": 750, "armor": 32, "ad": 86, "speed": 0.95, "range": 4, "mana": 84, "start": 36, "basic": "리펄서 블래스트", "skill": "유니빔", "desc": "아크 리액터에서 강력한 광선을 발사해 일직선상의 적을 관통한다. 첫 대상에게 추가 피해를 준다.", "effect": "iron-man", "power": 365, "model": "iron-man", "color": "bd202c", "light": "79f4ff", "width": 0.84, "bonus": 168},
+    {"name": "헐크", "cost": 4, "origin": "초인", "role": "수호자", "hp": 1260, "armor": 59, "ad": 79, "speed": 0.7, "range": 1, "mana": 102, "start": 42, "basic": "감마 펀치", "skill": "헐크 스매시", "desc": "양 주먹으로 지면을 강타해 주변 1칸의 적을 1.5초간 기절시키고 적중한 수만큼 체력을 회복한다.", "effect": "hulk", "power": 255, "model": "hulk", "color": "427c42", "light": "adff69", "radius": 1, "stun": 1.5, "heal": 95},
+    {"name": "로키", "cost": 4, "origin": "우주종족", "role": "마법사", "hp": 725, "armor": 27, "ad": 64, "speed": 0.86, "range": 4, "mana": 96, "start": 48, "basic": "치타우리 셉터", "skill": "기만의 환영", "desc": "셉터로 적을 공격한다. 빈칸에 기본 공격을 하는 분신 하나를 소환한다. 재시전하면 분신을 교체한다.", "effect": "loki", "power": 280, "model": "loki", "color": "17684e", "light": "68ffb6", "copyHP": 0.52, "copyAD": 0.66},
+    {"name": "토르", "cost": 5, "origin": "우주종족", "role": "격투가", "hp": 1240, "armor": 52, "ad": 104, "speed": 0.91, "range": 1, "mana": 108, "start": 48, "basic": "스톰브레이커", "skill": "천둥의 신", "desc": "스톰브레이커에 번개를 불러 적 다섯에게 연쇄 낙뢰를 떨어뜨린다. 맞은 적은 잠시 기절한다.", "effect": "thor", "delay": 0.062, "power": 432, "model": "thor", "color": "275098", "light": "76eaff", "count": 5, "falloff": 0.88, "stun": 0.95},
+    {"name": "스칼렛위치", "cost": 5, "origin": "신비", "role": "마법사", "hp": 820, "armor": 33, "ad": 73, "speed": 0.87, "range": 4, "mana": 108, "start": 48, "basic": "염동력 탄환", "skill": "혼돈 마법 · 헥스", "desc": "적이 가장 밀집한 곳에 헥스를 펼쳐 주변 1칸에 피해를 주고 현재 마나의 절반을 지운다.", "effect": "scarlet-witch", "power": 495, "model": "scarlet-witch", "color": "991532", "light": "ff365b", "radius": 1, "drain": 0.5},
+    {"name": "닥터스트레인지", "cost": 5, "origin": "신비", "role": "마법사", "hp": 850, "armor": 36, "ad": 70, "speed": 0.83, "range": 4, "mana": 108, "start": 54, "basic": "엘드리치 볼트", "skill": "아가모토의 눈", "desc": "시간을 되감아 체력 비율이 낮은 아군 셋의 잃은 체력 일부를 회복하고 가까운 적 셋의 시간을 1.8초간 멈춘다.", "effect": "doctor-strange", "power": 176, "model": "doctor-strange", "color": "245582", "light": "70ffa7", "count": 3, "ratio": 0.4, "stun": 1.8}
   ],
   "creep": {
     "name": "수정 게",
@@ -265,22 +283,54 @@ window.GAME_DB = {
     "ally": "아군",
     "enemy": "적군",
     "start": "시작",
+    "synergy": "시너지",
+    "traitRule": "같은 시너지를 가진 서로 다른 영웅 2명부터 발동합니다. 한 명이 더 출전할 때마다 해당 영웅들의 효과가 한 단계씩 강해집니다. 대기석과 분신은 제외합니다.",
+    "nextTier": "다음",
+    "initial": "기본 효과",
+    "active": "활성",
+    "reserve": "대기",
+    "deployed": "출전 중",
+    "drop": "놓아서 판매",
+    "soldUnit": "판매 완료",
+    "resistance": "마법 저항력",
+    "barrier": "보호막",
+    "dealt": "딜량",
+    "rank": "딜량 순위",
+    "rankNote": "실제로 깎은 체력과 보호막의 합계입니다. 분신 피해는 소환자에게 합산됩니다.",
+    "emptyRanks": "아직 완료한 라운드가 없습니다.",
+    "live": "진행 중",
+    "fallen": "전투 불능",
+    "clone": "분신",
+    "nextInterest": "다음 이자까지",
+    "maxInterest": "최대 이자",
+    "projected": "예상 이자",
+    "teamCount": "명",
+    "kills": "처치",
+    "critical": "치명타 확률",
+    "amplify": "피해 증가",
+    "ability": "주문력",
+    "skillDamage": "스킬 피해",
+    "stacks": "연속 중첩",
     "guide": [
       [
         "편성",
-        "무작위 1코스트 영웅 한 명과 함께 시작합니다. 상점 카드를 누르면 대기석으로 영입합니다. 영웅을 끌거나 선택한 뒤 빈칸을 누르세요. 다른 영웅을 누르면 두 위치를 바꿉니다. 출전 한도는 레벨과 같습니다."
+        "무작위 1코스트 영웅 한 명과 함께 시작합니다. 구매한 영웅은 출전 자리가 있으면 전장으로, 가득 차면 대기석으로 이동합니다. 영웅을 끌거나 선택한 뒤 빈칸을 누르세요. 다른 영웅을 누르면 두 위치를 바꿉니다. 출전 한도는 레벨과 같습니다."
+      ],
+      [
+        "시너지",
+        "계열과 직군은 각각 다른 영웅 2명부터 한 명씩 늘 때마다 강해집니다. 전장 아래 시너지 표시를 누르면 현재 효과와 다음 단계가 보입니다."
       ],
       [
         "성장",
-        "같은 영웅, 같은 성급 세 명은 자동으로 합쳐집니다. 최대 3성까지 성장하고 판매 시 구매 원금을 돌려받습니다. 경험치를 사거나 라운드를 마치면 레벨이 올라 더 높은 코스트의 영웅을 만날 수 있습니다."
+        "같은 영웅, 같은 성급 세 명은 자동으로 합쳐집니다. 최대 3성까지 성장하고 영웅을 상점으로 끌어놓거나 정보창에서 판매하면 구매 원금을 돌려받습니다. 경험치를 사거나 라운드를 마치면 레벨이 올라 더 높은 코스트의 영웅을 만날 수 있습니다."
       ],
       [
         "골드",
-        "라운드마다 기본 5골드와 보유 10골드당 이자 1골드(최대 5)를 받습니다. 승리와 연승·연패에도 보너스가 있습니다. 자물쇠로 다음 한 라운드 동안 상점을 유지하세요."
+        "라운드마다 기본 5골드와 정산 직전 보유한 10골드당 이자 1골드(최대 5)를 받습니다. 승리와 연승·연패에도 보너스가 있습니다. 자물쇠로 다음 한 라운드 동안 상점을 유지하세요."
       ],
       [
         "전투",
-        "전투 시작을 누르면 영웅이 자동으로 이동하고 공격합니다. 공격하거나 피해를 받으면 마나가 차고, 가득 차면 고유 스킬을 씁니다. 40초 안에 적을 모두 쓰러뜨리세요."
+        "전투 중 영웅을 누르면 실시간 상태를 확인할 수 있습니다. 딜량 순위에서 양 팀의 피해량을 비교하세요. 공격하거나 피해를 받으면 마나가 차고, 가득 차면 고유 스킬을 씁니다. 40초 안에 적을 모두 쓰러뜨리세요."
       ],
       [
         "승리 조건",
