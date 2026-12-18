@@ -7,6 +7,7 @@ const modal=$('modal'), info=$('inspector'), tip=$('tooltip');
 let state,selected=-1,preview=[],fight=null,finished=false,speed=0,audio,sound=true,drag=null,toastTimer;
 try{state=JSON.parse(localStorage.getItem(R.save))}catch{}
 if(!state)state=startGame();
+else initBag(state);
 function save(){
   try{localStorage.setItem(R.save,JSON.stringify(state))}catch{toast(T.unsaved)}
 }
@@ -55,41 +56,143 @@ function statGrid(p,f){
     ad:f.ad,speed:+attackSpeed(f).toFixed(2),range:u.range,armor:f.armor,resistance:f.resistance,dealt:f.dealt
   }:{hp:Math.round(u.hp*g),ad:Math.round(u.ad*g),armor:u.armor,range:u.range,speed:u.speed,mana:u.start+'/'+u.mana};
   if(f){
-    if(f.bonus.hunter)stats.kills=f.kills+'/'+R.killCap;
-    if(f.bonus.combo)stats.stacks=f.combo+'/'+R.comboCap;
+    if(f.bonus.hunter || f.gearFx.falcon || f.gearFx.soul)stats.kills=f.kills;
+    if(f.gearFx.rings)stats.energy=f.energy+'/'+items.rings.cap;
+    if(f.bonus.combo)stats.stacks=Math.min(R.comboCap,f.combo)+'/'+R.comboCap;
     if(boost(f))stats.amplify='+'+boost(f)+'%';
-    if(f.bonus.crit)stats.critical=f.bonus.crit+'%';
+    if(critChance(f))stats.critical=critChance(f)+'%';
     if(f.bonus.power)stats.ability='+'+f.bonus.power+'%';
-    if(f.bonus.magic)stats.skillDamage='+'+f.bonus.magic+'%';
+    if(f.bonus.magic || f.gearFx.mind)stats.skillDamage='+'+((f.bonus.magic||0)+(f.gearFx.mind?.magic||0))+'%';
   }
   return Object.entries(stats).map(([k,v])=>'<span><small>'+T[k]+'</small>'+v+'</span>').join('');
 }
 function details(p,f=null,team=null){
   const u=unit(p.id);
+  if(!f && (p.gear?.length || p.souls))f=fighter(p,half,0,1);
   const who=f?(f.side?T.enemy:T.ally)+(f.clone?' · '+T.clone:''):u.cost+T.cost;
-  return '<div class="profile" style="--tier:'+R.colors[u.cost]+'"><img src="'+portraits[p.id].src+'" alt=""><div><b>'+nameOf(p)+'</b><br>'+identity(u)+' · '+who+'</div></div><div class="stats">'+statGrid(p,f)+'</div><small>'+T.basic+'</small> '+u.basic+' &nbsp; <small>'+T.spell+'</small> <em>'+u.skill+'</em><p>'+u.desc+'</p>'+traitsFor(u,team);
+  return '<div class="profile" style="--tier:'+R.colors[u.cost]+'"><img src="'+portraits[p.id].src+'" alt=""><div><b>'+nameOf(p)+'</b><br>'+identity(u)+' · '+who+'</div></div><div class="stats">'+statGrid(p,f)+'</div><small>'+T.basic+'</small> '+u.basic+' &nbsp; <small>'+T.spell+'</small> <em>'+u.skill+'</em><p>'+u.desc+'</p>'+gearSummary(p)+traitsFor(u,team);
+}
+function glyph(path){
+  return '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg>';
+}
+function portrait(id){
+  const u=unit(id);
+  return '<span class="face" style="--face:#'+u.color+'" title="'+u.name+'"><img src="'+portraits[id].src+'" alt="'+u.name+'" draggable="false"></span>';
+}
+function itemStats(key){
+  const statNames={haste:T.attackRate,power:T.ability,crit:T.critical};
+  return (items[key].recipe??[key]).map(k=>{
+    const {stat,value}=items[k];
+    if(!stat)return '';
+    return (statNames[stat]||T[stat])+' +'+value+(statNames[stat]?'%':'');
+  }).join(' · ');
+}
+function itemEffect(key){
+  const item=items[key];
+  return item.desc?.replace(/\{(\w+)\}/g,(_,k)=>item[k])||'';
+}
+function itemIcon(key){
+  const item=items[key];
+  return '<span class="item-icon '+(item.relic?'rare':item.stat?'part':'made')+'" style="--stone:'+(item.color||'')+'" role="img" aria-label="'+item.name+'" title="'+[item.name,itemStats(key),itemEffect(key)].filter(Boolean).join(' · ')+'">'+glyph(item.glyph)+'</span>';
+}
+function itemSummary(key){
+  return '<div class="item-summary">'+itemIcon(key)+'<div><strong>'+items[key].name+'</strong><small>'+itemStats(key)+'</small>'+itemEffect(key)+'</div></div>';
+}
+function gearSummary(p){
+  const gear=p.gear??[];
+  const souls=(p.souls||0)+(p.soulsEarned||0);
+  return (souls?'<small>'+T.soulBonus+' · '+T.hp+' +'+items.soul.hp*souls+' · '+T.ad+' +'+items.soul.ad*souls+'</small>':'')+
+    (gear.length?'<div class="equipped">'+gear.map(k=>'<span>'+itemIcon(k)+items[k].name+'</span>').join('')+'</div>':'');
+}
+const bagKeys=()=>[...new Set(state.bag)];
+function bagButton(key,chosen){
+  const qty=state.bag.filter(k=>k===key).length;
+  return '<button class="bag-cell" data-item="'+key+'" aria-pressed="'+(key===chosen)+'">'+itemIcon(key)+(qty>1?'<b>'+qty+'</b>':'')+'</button>';
+}
+function renderBag(){
+  $('armory').innerHTML=icon('star')+T.armory+' <b>'+state.bag.length+'</b>';
+  $('bag').innerHTML=bagKeys().map(k=>bagButton(k)).join('');
+  $('craft').textContent=T.forge+' '+recipes.filter(k=>recipeLeft(state.bag,k)).length;
+  for(const b of $('lineup').querySelectorAll('button:not(#report)'))b.disabled=!!fight;
+}
+function armory(tab='inventory',key=state.bag[0],focus=-1){
+  if(fight)return;
+  const nav=['inventory','forge','relics'].map(k=>'<button data-tab="'+k+'" aria-pressed="'+(tab===k)+'">'+T[k]+'</button>').join('');
+  let body='';
+  if(tab==='inventory'){
+    const slots=range(state.slots.length).filter(i=>state.slots[i]);
+    if(slots.includes(focus))slots.unshift(...slots.splice(slots.indexOf(focus),1));
+    body='<p>'+T.equipHint+'</p><div class="bag-grid">'+(bagKeys().map(k=>bagButton(k,key)).join('')||T.bagEmpty)+'</div>'+
+      (key?'<div class="chosen-item">'+itemSummary(key)+'</div>':'')+
+      '<div class="loadouts">'+(slots.map(i=>{
+        const p=state.slots[i],gear=p.gear??[];
+        const block=gear.includes(key)?T.duplicate:gear.length>=R.gearSlots?T.gearFull:'';
+        return '<div class="loadout '+(i===focus?'focus':'')+'"><button data-equip="'+i+'" '+(block||!key?'disabled':'')+'>'+
+          portrait(p.id)+'<span>'+nameOf(p)+'<small>'+(i<half?T.deployed:T.bench)+' · '+gear.length+'/'+R.gearSlots+'</small></span><em>'+(block||(!key?'':T.equip))+'</em></button>'+
+          '<div>'+range(R.gearSlots).map(j=>gear[j]?'<button class="takeoff" data-index="'+i+'" data-remove="'+gear[j]+'" aria-label="'+items[gear[j]].name+' '+T.unequip+'">'+itemIcon(gear[j])+'</button>':'<i></i>').join('')+'</div></div>';
+      }).join('')||T.noHeroes)+'</div><p>'+T.sameUnit+'</p>';
+  }else if(tab==='forge'){
+    const choices=recipes.map(k=>({key:k,available:!!recipeLeft(state.bag,k)})).sort((a,b)=>b.available-a.available);
+    body='<p>'+T.forgeHint+'</p><div class="recipes">'+choices.map(({key:k,available})=>{
+      const pair=items[k].recipe.map(m=>'<span class="'+(state.bag.includes(m)?'owned':'missing')+'">'+itemIcon(m)+items[m].name+'</span>').join(' + ');
+      return '<section>'+itemSummary(k)+'<div class="ingredients">'+pair+'</div><button data-craft="'+k+'" '+(available?'':'disabled')+'>'+(available?T.craft:T.shortage)+'</button></section>';
+    }).join('')+'</div>';
+  }else{
+    body='<p>'+T.rareHint+' · '+R.relicRounds.join(' / ')+'</p>'+relics.map(itemSummary).join('');
+  }
+  dialog('<h2>'+T.armory+'</h2><div class="equipment-tabs">'+nav+'</div>'+body);
+  modal.classList.add('armory');
+  modal.querySelectorAll('[data-tab]').forEach(el=>el.onclick=()=>armory(el.dataset.tab,undefined,focus));
+  modal.querySelectorAll('[data-item]').forEach(el=>el.onclick=()=>armory('inventory',el.dataset.item,focus));
+  modal.querySelectorAll('[data-equip]').forEach(el=>el.onclick=()=>{
+    if(!fight && equip(state,+el.dataset.equip,key)){
+      commit();armory('inventory',state.bag.includes(key)?key:state.bag[0],+el.dataset.equip);
+    }
+  });
+  modal.querySelectorAll('[data-remove]').forEach(el=>el.onclick=()=>{
+    if(!fight && unequip(state,+el.dataset.index,el.dataset.remove)){
+      commit();armory('inventory',el.dataset.remove,+el.dataset.index);
+    }
+  });
+  modal.querySelectorAll('[data-craft]').forEach(el=>el.onclick=()=>{
+    if(!fight && craft(state,el.dataset.craft)){
+      commit('upgrade');armory('inventory',el.dataset.craft,focus);
+    }
+  });
 }
 function synergyBar(){
   const team=fight?.teams[0]??lineup(state.slots.slice(0,half));
   const keys=Object.keys(team).sort((a,b)=>team[b].length-team[a].length);
   $('traitList').innerHTML=keys.map(key=>{
     const n=team[key].length;
-    return '<button data-trait="'+key+'" class="'+(tier(n)?'lit':'')+'">'+key+' <b>'+n+'</b></button>';
+    return '<button data-trait="'+key+'" aria-label="'+key+' '+n+T.teamCount+'" class="'+(tier(n)?'lit':'')+'">'+glyph(DB.synergies[key].glyph)+'<b>'+n+'</b></button>';
   }).join('');
+  $('traitList').querySelectorAll('button').forEach(el=>{
+    el.onpointerenter=e=>{if(e.pointerType!=='touch')showTraitTip(el,team)};
+    el.onfocus=()=>showTraitTip(el,team);
+    el.onpointerleave=el.onblur=hideTip;
+  });
+}
+function traitRow(key,team){
+  const ids=team[key]||[],n=ids.length,level=tier(n);
+  const members=units.map((u,i)=>(u.origin===key || u.role===key)?'<span class="'+(ids.includes(i)?'present':'absent')+'">'+portrait(i)+'</span>':'').filter(Boolean);
+  const next=Math.max(R.synergyStart,n+1);
+  return '<section class="trait-row"><strong class="'+(level?'lit':'')+'">'+glyph(DB.synergies[key].glyph)+key+' · '+n+T.teamCount+'</strong><div class="members">'+members.join('')+'</div>'+
+    (level?'<p>'+traitText(key,level)+'</p>':'')+
+    (next<=members.length?'<small>'+T.next+' '+next+T.teamCount+' · '+traitText(key,level+1)+'</small>':'')+'</section>';
+}
+function showTraitTip(el,team){
+  if(drag || modal.open)return;
+  tip.innerHTML=traitRow(el.dataset.trait,team);
+  tip.hidden=false;
+  const b=el.getBoundingClientRect();
+  tip.style.left=Math.min(innerWidth-tip.offsetWidth-4,b.right+8)+'px';
+  tip.style.top=Math.max(4,Math.min(innerHeight-tip.offsetHeight-4,b.top+(b.height-tip.offsetHeight)/2))+'px';
 }
 function showTraits(first){
   const team=fight?.teams[0]??lineup(state.slots.slice(0,half));
   const keys=Object.keys(DB.synergies).sort((a,b)=>Number(b===first)-Number(a===first)||(team[b]?.length||0)-(team[a]?.length||0));
-  const list=keys.map(key=>{
-    const ids=team[key]||[],n=ids.length,level=tier(n);
-    const members=units.map((u,i)=>(u.origin===key || u.role===key)?'<span class="'+(ids.includes(i)?'lit':'')+'">'+u.name+'</span>':'').filter(Boolean);
-    const next=Math.max(R.synergyStart,n+1);
-    return '<section class="trait-row"><strong class="'+(level?'lit':'')+'">'+key+' · '+n+T.teamCount+'</strong><div>'+members.join(' · ')+'</div>'+
-      (level?'<p>'+traitText(key,level)+'</p>':'')+
-      (next<=members.length?'<small>'+T.next+' '+next+T.teamCount+' · '+traitText(key,level+1)+'</small>':'')+'</section>';
-  }).join('');
-  dialog('<h2>'+T.synergy+'</h2><p>'+T.traitRule+'</p>'+list);
-  modal.scrollTop=0;
+  dialog('<h2>'+T.synergy+'</h2><p>'+T.traitRule+'</p>'+keys.map(key=>traitRow(key,team)).join(''));
 }
 function bars(rows){
   if(!rows?.length)return '<p>'+T.emptyRanks+'</p>';
@@ -159,14 +262,15 @@ function select(i){
   hideTip();
   watching=null;selected=i;
   const p=state.slots[i];
-  info.hidden=!p;
+  info.hidden=!p;info.scrollTop=0;
   document.querySelectorAll('.slot').forEach(el=>el.classList.toggle('chosen',+el.dataset.slot===i));
   if(!p){info.innerHTML='';return}
   const deployed=i<half?preview.find(f=>!f.side && f.pos===i+half):null;
-  info.innerHTML=closeBtn()+details(p,deployed,deployed?lineup(state.slots.slice(0,half)):null)+'<small>'+T.pick+'</small><div class="controls"><button id="place">'+(i<half?T.back:T.put)+'</button><button id="sell">'+T.sell+coin(price(p))+'</button></div>';
+  info.innerHTML=closeBtn()+details(p,deployed,deployed?lineup(state.slots.slice(0,half)):null)+'<button id="unitGear">'+T.unitGear+' · '+(p.gear?.length||0)+'/'+R.gearSlots+'</button><small>'+T.pick+'</small><div class="controls"><button id="place">'+(i<half?T.back:T.put)+'</button><button id="sell">'+T.sell+coin(price(p))+'</button></div>';
   info.style.left=i<half && centers[i+half].x<W/2?'auto':'2vw';
   info.style.right=info.style.left==='auto'?'2vw':'auto';
   $('close').onclick=()=>select(-1);
+  $('unitGear').onclick=()=>armory('inventory',state.bag[0],i);
   $('sell').onclick=()=>sellPiece(i);
   $('place').onclick=()=>{
     const dst=i<half?state.slots.findIndex((v,j)=>!v && j>=half):autoSlot(state,p.id);
@@ -199,7 +303,7 @@ function shopClick(i){
 function render(){
   const s=state, r=rounds[s.round], max=s.level===R.maxLevel;
   if(!fight)preview=battle(s).fighters;
-  synergyBar();
+  synergyBar();renderBag();
   $('health').innerHTML=icon('heart')+s.hp+'<span class="meter"><i style="width:'+s.hp/R.health*100+'%"></i></span>';
   $('round').innerHTML=T.round+' <strong>'+(s.round+1)+'</strong><small>/ '+rounds.length+'</small>';
   $('track').innerHTML=rounds.map((r,i)=>'<i class="'+(i===s.round?'current':i<s.round?s.history[i]?'won':'lost':r.creep?'monster':'')+'"></i>').join('');
@@ -207,7 +311,7 @@ function render(){
   $('team').innerHTML=icon('people')+T.team+' <strong>'+count(s)+' / '+s.level+'</strong>';
   $('play').innerHTML=icon('swords')+(fight?T.fighting:T.fight);
   $('speed').hidden=!fight;$('speed').textContent='× '+R.speeds[speed];
-  $('bench').innerHTML=s.slots.slice(half).map((p,i)=>'<button class="slot" data-slot="'+(half+i)+'" aria-label="'+(p?nameOf(p):T.bench)+'">'+(p?'<img draggable="false" src="'+portraits[p.id].src+'" alt=""><b>'+'★'.repeat(p.star)+'</b>':'')+'</button>').join('');
+  $('bench').innerHTML=s.slots.slice(half).map((p,i)=>'<button class="slot" data-slot="'+(half+i)+'" aria-label="'+(p?nameOf(p):T.bench)+'">'+(p?'<img draggable="false" src="'+portraits[p.id].src+'" alt=""><b>'+'★'.repeat(p.star)+'</b><span class="slot-gear">'+(p.gear??[]).map(itemIcon).join('')+'</span>':'')+'</button>').join('');
   $('level').innerHTML='<span>'+T.level+' '+s.level+'</span><small>'+(max?T.max:s.xp+' / '+R.levelXP[s.level]+' XP')+'</small>';
   $('xpBar').style.width=(max?100:s.xp*100/R.levelXP[s.level])+'%';
   $('odds').innerHTML=odds(s).map((v,i)=>'<span style="color:'+R.colors[i+1]+'">'+v+'%</span>').join('');
@@ -253,6 +357,29 @@ canvas.onpointerdown=e=>{
   const piece=selected<0?figureAt(preview,e.clientX,e.clientY):null;
   down(e,(piece && !piece.side?piece.pos:cell)-half);
 };
+document.addEventListener('contextmenu',e=>{
+  e.preventDefault();
+  if(drag)return;
+  const card=e.target.closest('.card');
+  if(modal.open){
+    if(card && modal.classList.contains('book'))showHero(+card.dataset.id);
+    return;
+  }
+  if(card)return openPanel(details({id:+card.dataset.id,star:1}));
+  const slot=e.target.closest('.slot');
+  if(slot){
+    const i=+slot.dataset.slot;
+    if(state.slots[i])fight?openPanel(details(state.slots[i])):select(i);
+    return;
+  }
+  if(e.target!==canvas)return;
+  const f=figureAt(fight?.fighters??preview,e.clientX,e.clientY);
+  if(!f)return select(-1);
+  if(fight){
+    if(f!==watching)inspectFighter(f);
+  }else if(f.side)openPanel(details(f,f,lineup(state.enemy)),centers[f.pos].x<W/2);
+  else select(f.pos-half);
+});
 function overShop(e){
   const rect=$('shop').getBoundingClientRect();
   return e.clientX>=rect.left && e.clientX<rect.right && e.clientY>=rect.top && e.clientY<rect.bottom;
@@ -332,11 +459,12 @@ function restart(){
 }
 function results(result){
   const over=state.over;
+  const rewards=result?.loot?.length?'<div class="loot"><b>'+T.loot+'</b>'+result.loot.map(k=>'<span>'+itemIcon(k)+items[k].name+'</span>').join('')+'</div>':'';
   const row=(k,v)=>'<div class="topline"><span>'+T[k]+'</span><em>'+v+'</em></div>';
   const headline=over?(state.hp?T.clear:T.end):result.won?T.win:T.lose;
   dialog('<h2>'+headline+'</h2>'+(over?row('count',state.history.filter(Boolean).length+' / '+state.history.length):'')+
     (result?row('income',R.income)+row('interest',result.extra)+row('streak',result.bonus)+row('bonus',result.reward)+row('total',coin(result.income)):'')+
-    row('left',state.hp+(result?.loss?' (−'+result.loss+')':''))+rankPanel()+'<div class="controls"><button class="primary" id="next">'+(over?T.again:T.next)+'</button></div>',false,true);
+    row('left',state.hp+(result?.loss?' (−'+result.loss+')':''))+rewards+rankPanel()+'<div class="controls"><button class="primary" id="next">'+(over?T.again:T.next)+'</button></div>',false,true);
   bindRanks();
   $('next').onclick=over?restart:()=>modal.close();
   modal.onclose=()=>{modal.innerHTML='';modal.onclose=null};
@@ -378,6 +506,12 @@ document.querySelectorAll('[data-t]').forEach(el=>el.textContent=T[el.dataset.t]
 $('logo').innerHTML=icon('star');
 setButton('helpBtn','help','help',guide);setButton('bookBtn','book','book',book);
 setButton('sound','volume','sound',()=>{sound=!sound;$('sound').innerHTML=icon(sound?'volume':'mute');tone('select')});
+$('armory').onclick=()=>armory('inventory',state.bag[0],selected);
+$('craft').onclick=()=>armory('forge',undefined,selected);
+$('bag').onclick=e=>{
+  const item=e.target.closest('[data-item]');
+  if(item)armory('inventory',item.dataset.item,selected);
+};
 $('traits').onclick=()=>showTraits();
 $('traitList').onclick=e=>{
   const button=e.target.closest('[data-trait]');

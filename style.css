@@ -141,14 +141,86 @@ dialog.book{width:min(820px,96vw)}
 #lineup{display:flex;align-items:center;gap:8px;padding:4px 2.5vw;background:linear-gradient(#11223b,#0b1528);border-top:1px solid #405777;flex:none}
 #lineup button{font-size:13px;min-height:29px;padding:4px 11px;flex:none}
 #traits,#report{color:var(--gold);border-color:#937744}
-#traitList{display:flex;gap:5px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:thin}
-#traitList button{color:#aabbcf;border:1px solid #374c69;background:#101c32;box-shadow:none}
-#traitList button.lit{border-color:#339c94;background:#123c47}
-#traitList b{font-variant-numeric:tabular-nums}
-.lit,#traitList button.lit{color:#8dffdf}
-.trait-row{padding:10px 0;border-top:1px solid #364861}
-.trait-row div{color:var(--muted);font-size:12px;margin:5px 0;line-height:1.7}
-.trait-row p{font-size:13px;margin:4px 0;color:#fff}
+#synergyDock{position:absolute;left:clamp(4px,1.4vw,24px);top:3%;bottom:calc(5% + 55px);display:flex;flex-direction:column;gap:5px;align-items:center;pointer-events:none}
+#traits{padding:3px 5px;font-size:11px;pointer-events:auto}
+#traitList{display:flex;flex-flow:column nowrap;align-items:center;gap:3px;min-height:0;overflow-y:auto;scrollbar-width:none;pointer-events:auto;overscroll-behavior:contain}
+#traitList button{--hex:polygon(50% 0,97% 24%,97% 76%,50% 100%,3% 76%,3% 24%);position:relative;isolation:isolate;clip-path:var(--hex);width:clamp(36px,5.1vh,52px);height:clamp(36px,5.1vh,52px);flex:none;background:#8395b4;color:#ccd7e9;box-shadow:none;border:none;padding:0}
+#traitList button:before{content:"";position:absolute;inset:2px;clip-path:var(--hex);background:linear-gradient(145deg,#304361,#091525);z-index:-1}
+#traitList button.lit{background:#7efbe0;color:#affff2}
+#traitList button.lit:before{background:linear-gradient(145deg,#166564,#092735)}
+#traitList button:is(:hover,:focus-visible){background:var(--gold);color:#fff4cc}
+#traitList svg{width:57%;height:57%;transform:translate(-5%,-5%)}
+#traitList b{font:800 11px/15px Arial,sans-serif;position:absolute;right:8%;bottom:15%;min-width:14px;border-radius:5px;background:#0a1425;color:inherit}
+.lit{color:#8dffdf}
+.trait-row{padding:12px 0;border-top:1px solid #364861}
+#tooltip .trait-row{padding:0;border:none}
+.trait-row strong{display:flex;align-items:center;gap:8px;font-size:15px}
+.trait-row .members{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.face{background:radial-gradient(circle at 55% 38%,var(--face),#091426);position:relative;display:inline-block;flex:none;overflow:hidden;width:42px;height:45px;border-radius:7px;border:1px solid #64738d;vertical-align:middle}
+.face img{position:absolute;height:277%;top:-10%;left:50%;transform:translateX(-50%);max-width:none}
+.present .face{border:2px solid #65ffcf;box-shadow:0 0 7px #67ecd648}
+.absent .face{filter:saturate(.72);opacity:.82}
+.trait-row p{font-size:13px;margin:5px 0;color:#fff}
+#armory,#craft{color:var(--gold);border-color:#917849}
+#bag,.bag-grid{display:flex;gap:5px;align-items:center}
+#bag{flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+#bag .bag-cell,.bag-cell,.takeoff{position:relative;padding:0;border:none;background:none;box-shadow:none;flex:none}
+#bag .bag-cell{min-height:0}
+#bag .item-icon{width:29px;height:29px}
+.item-icon{display:inline-grid;place-items:center;position:relative;flex:none;width:38px;height:38px;border-radius:7px;vertical-align:middle;color:#9bceff;border:1px solid currentColor;background:linear-gradient(135deg,#213a59,#09162b)}
+.item-icon.made{color:#ffdb84;background:linear-gradient(135deg,#553c1c,#170f0e)}
+.item-icon.rare{color:var(--stone);background:#0b1022}
+.item-icon.rare svg{fill:currentColor;fill-opacity:.35;filter:drop-shadow(0 0 3px currentColor)}
+.item-icon svg{width:72%;height:72%}
+.bag-cell b{font-size:10px;background:#050c1c;position:absolute;right:-1px;bottom:0;border-radius:4px;min-width:13px}
+.bag-cell[aria-pressed=true] .item-icon{outline:2px solid #fff;outline-offset:1px}
+.slot-gear{position:absolute;display:flex;gap:1px;bottom:1px;z-index:2}
+.slot-gear .item-icon{width:clamp(10px,2vw,19px);height:clamp(10px,2vw,19px);border-radius:3px}
+.loot,.equipped{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:9px 0;font-size:12px}
+.loot span,.equipped span{display:inline-flex;align-items:center;gap:4px}
+.loot .item-icon,.equipped .item-icon{width:24px;height:24px;border-radius:5px;display:inline-grid}
+#unitGear{display:block;margin:9px 0;padding:6px 10px;color:var(--gold);width:100%}
+dialog.armory{width:min(760px,96vw);font-size:13px;scrollbar-width:thin}
+.armory h2{margin-bottom:12px}
+.equipment-tabs{display:flex;gap:6px;position:sticky;top:-24px;padding:8px 0;background:#182a45;z-index:2}
+.equipment-tabs button{flex:1;padding:8px}
+.equipment-tabs [aria-pressed=true]{color:#ffdd97;border-color:#ecc583;background:#403423}
+.bag-grid{flex-wrap:wrap;gap:10px;padding:11px;border-radius:7px;background:#071225;margin:8px 0}
+.item-summary{display:flex;align-items:center;gap:12px;line-height:1.55;padding:10px 0;font-weight:500;word-break:keep-all}
+.item-summary strong{display:block;color:var(--gold);font-size:14px}
+.item-summary small,.loadout small{display:block}
+.chosen-item{padding:0 12px;background:#15243c;border-left:3px solid #ffda8e}
+.loadouts{margin:10px 0}
+.loadout,.loadout>div{display:flex;gap:6px;align-items:center}
+.loadout{justify-content:space-between;border-bottom:1px solid #354864;padding:6px}
+.loadout.focus{background:#294360;border-radius:6px}
+.loadout>button{flex:1;justify-content:flex-start;text-align:left;padding:4px 8px;min-width:0}
+.loadout>button>span:nth-child(2){white-space:normal}
+.loadout>button em{margin-left:auto;font-size:12px}
+.loadout i{width:38px;height:38px;border:1px dashed #52627a;border-radius:6px;background:#060d1f99}
+.takeoff:hover:after{content:"×";position:absolute;inset:0;background:#4f1526d6;font-size:22px;border-radius:6px}
+.recipes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.recipes section{display:flex;flex-direction:column;gap:9px;padding:12px;border:1px solid #435978;border-radius:9px;background:#0c182b}
+.recipes .item-summary{padding:0;flex:1}
+.ingredients{display:flex;gap:6px;align-items:center;justify-content:center;font-size:11px}
+.ingredients>span{display:flex;align-items:center;gap:3px}
+.ingredients .item-icon{height:24px;width:24px}
+.owned{color:#8dffdf}.missing{color:#adbad2}.missing .item-icon{filter:grayscale(.8)}
+@media(max-width:740px){
+  #synergyDock{left:2px;bottom:calc(3% + 44px)}
+  #traits{font-size:10px;padding:2px}
+  #traitList button{width:32px;height:33px}
+  #traitList b{font-size:9px;line-height:12px;min-width:11px}
+  #bag .item-icon{width:26px;height:26px}
+  #armory svg{display:none}
+  dialog.armory{padding:13px}
+  .equipment-tabs{top:-13px}
+  .recipes{grid-template-columns:1fr}
+  .loadout,.loadout>button{padding:3px;gap:4px;font-size:11px}
+  .loadout>button em,.loadout small{font-size:10px}
+  .loadout .item-icon,.loadout i,.loadout .face{width:28px;height:30px}
+  .loadout>div{gap:3px}
+}
 .trait-note{font-size:12px;line-height:1.5;color:#b8cae2;border-top:1px solid #374864;padding-top:5px;margin-top:5px;word-break:keep-all}
 .trait-note b{display:block}
 #inspector{top:2%;width:min(317px,94vw);max-height:96%;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
@@ -188,7 +260,7 @@ dialog.book{width:min(820px,96vw)}
 @media(max-width:740px){
   #lineup{padding:3px 6px;gap:4px}
   #lineup button{padding:3px 7px;font-size:11px;min-height:27px}
-  #traitList{gap:3px;scrollbar-width:none}
+  #traitList{gap:3px}
   #cash{font-size:16px}
   #cash small{display:none}#cash .short{display:block;font-size:9px}
   #actions{grid-template-columns:1.35fr 1fr}

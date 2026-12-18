@@ -30,13 +30,81 @@ function enemy(state) {
     return {id,star:i<spec.elite?2:1,pos:positions.shift()};
   });
 }
+const items=DB.items,itemKeys=Object.keys(items);
+const materials=itemKeys.filter(k=>items[k].stat);
+const recipes=itemKeys.filter(k=>items[k].recipe);
+const relics=itemKeys.filter(k=>items[k].relic);
+function initBag(s){
+  if(!s.bag){
+    const pair=items[pick(recipes)].recipe;
+    s.bag=[...pair,pick(materials.filter(k=>!pair.includes(k)))];
+  }
+  return s;
+}
+function rewardItems(s){
+  const number=s.round+1;
+  const loot=range(rounds[s.round].creep?R.lootCreep:R.lootPerRound).map(()=>pick(materials));
+  if(R.relicRounds.includes(number)){
+    const owned=new Set([...s.bag,...s.slots.flatMap(p=>p?.gear??[])]);
+    const pool=relics.filter(k=>!owned.has(k));
+    if(pool.length)loot.push(pick(pool));
+  }
+  s.bag.push(...loot);
+  return loot;
+}
+function recipeLeft(bag,key){
+  const recipe=items[key]?.recipe;
+  if(!recipe)return null;
+  const left=bag.slice();
+  for(const k of recipe){
+    const i=left.indexOf(k);
+    if(i<0)return null;
+    left.splice(i,1);
+  }
+  return left;
+}
+function craft(s,key){
+  const rest=recipeLeft(s.bag,key);
+  if(!rest)return false;
+  s.bag=[...rest,key];
+  return true;
+}
+function equip(s,index,key){
+  const p=s.slots[index],slot=s.bag.indexOf(key);
+  if(!p || slot<0 || !items[key])return false;
+  const gear=(p.gear??=[]);
+  if(gear.length>=R.gearSlots || gear.includes(key))return false;
+  s.bag.splice(slot,1);gear.push(key);
+  return true;
+}
+function unequip(s,index,key){
+  const gear=s.slots[index]?.gear,i=gear?.indexOf(key)??-1;
+  if(i<0)return false;
+  s.bag.push(...gear.splice(i,1));
+  return true;
+}
+function loadout(p){
+  const stats={},gear={};
+  for(const k of p.gear??[]){
+    gear[k]=items[k];
+    for(const part of items[k].recipe??[k]){
+      const {stat,value}=items[part];
+      if(stat)stats[stat]=(stats[stat]||0)+value;
+    }
+  }
+  if(p.souls){
+    stats.hp=(stats.hp||0)+p.souls*items.soul.hp;
+    stats.ad=(stats.ad||0)+p.souls*items.soul.ad;
+  }
+  return {stats,gear};
+}
 function startGame(){
   const state = {level:R.level,gold:R.gold,xp:0,hp:R.health,streak:0,round:0,locked:false,
     slots:Array(half+R.bench).fill(null),over:false,history:[]};
   state.slots[Math.floor(R.columns/2)]={id:pick(roster(R.startCost)),star:1};
   refresh(state);
   enemy(state);
-  return state;
+  return initBag(state);
 }
 function gainXP(s, amount){
   if(s.level===R.maxLevel)return;
@@ -46,12 +114,21 @@ function gainXP(s, amount){
   }
   if(s.level===R.maxLevel)s.xp=0;
 }
-function combine(slots, piece){
+function combine(slots,piece,bag){
   while(piece.star<R.growth.length){
     const same=range(slots.length).filter(i=>slots[i]?.id===piece.id && slots[i].star===piece.star);
     if(same.length<R.merge)return;
-    for(const i of same.slice(0,R.merge))slots[i]=null;
-    piece={id:piece.id,star:piece.star+1};
+    const gear=[];
+    let souls=0;
+    for(const i of same.slice(0,R.merge)){
+      souls+=slots[i].souls||0;
+      for(const k of slots[i].gear??[]){
+        if(gear.includes(k) || gear.length>=R.gearSlots)bag.push(k);
+        else gear.push(k);
+      }
+      slots[i]=null;
+    }
+    piece={id:piece.id,star:piece.star+1,gear,souls};
     slots[same[0]]=piece;
   }
 }
@@ -64,6 +141,7 @@ function autoSlot(s,id){
 function sell(s,i){
   const p=s.slots[i];
   if(!p)return;
+  s.bag.push(...(p.gear??[]));
   s.gold+=price(p);
   s.slots[i]=null;
 }
@@ -76,7 +154,7 @@ function buy(s,index){
   const piece={id,star:1};
   if(i<0 && s.slots.filter(v=>v?.id===id && v.star===1).length<R.merge-1)return 'full';
   s.slots[i<0?s.slots.length:i]=piece;
-  combine(s.slots,piece);
+  combine(s.slots,piece,s.bag);
   s.slots.length=half+R.bench;
   s.gold-=unit(id).cost;
   s.shop[index]=null;
@@ -102,6 +180,11 @@ function settle(s,result){
   s.hp=Math.max(0,s.hp-loss);
   s.history.push(won);
   s.over=!s.hp || s.round===rounds.length-1;
+  for(const {slot,gain} of result.souls??[]){
+    const p=s.slots[slot];
+    if(p)p.souls=(p.souls||0)+gain;
+  }
+  const loot=s.over?[]:rewardItems(s);
   if(!s.over){
     s.round++;
     gainXP(s,R.passiveXP);
@@ -109,7 +192,7 @@ function settle(s,result){
     s.locked=false;
     enemy(s);
   }
-  return {won,income,extra,bonus,reward,loss};
+  return {won,income,extra,bonus,reward,loss,loot};
 }
 // Odd-row offset board. Distances and paths use cube coordinates.
 const coords=range(field).map(i=>{
@@ -139,14 +222,27 @@ function bonuses(u,team){
   return out;
 }
 const factor=percent=>1+percent/100;
-const boost=f=>(f.bonus.damage||0)+(f.bonus.ambush||0)+f.kills*(f.bonus.hunter||0);
-const attackSpeed=f=>f.u.speed*factor((f.bonus.haste||0)+f.kills*(f.bonus.hunter||0));
+const boost=f=>(f.bonus.damage||0)+(f.bonus.ambush||0)+Math.min(f.kills,R.killCap)*(f.bonus.hunter||0)
+  +f.powerBonus+f.energy*items.rings.gain;
+const critChance=f=>Math.min(100,(f.bonus.crit||0)+(f.gearFx.target?Math.min(f.combo,items.target.cap)*items.target.gain:0));
+const propulsion=f=>f.gearFx.falcon?Math.min(items.falcon.cap,f.kills)*items.falcon.haste:0;
+function attackSpeed(f){
+  const haste=(f.bonus.haste||0)+Math.min(f.kills,R.killCap)*(f.bonus.hunter||0)+propulsion(f)
+    +(f.overdrive?items.quantum.haste:0)+(f.gearFx.nano?items.nano.haste*(1-f.hp/f.max):0);
+  return f.u.speed*factor(haste)*factor(f.slowTime?-items.web.slow:0);
+}
 function fighter(piece,pos,side,scale,team={}){
   const u=unit(piece.id), growth=R.growth[piece.star-1]*scale;
-  const bonus=bonuses(u,team), max=Math.round(u.hp*growth*factor(bonus.health||0));
-  const ad=Math.round(u.ad*growth*factor(u.range>1?bonus.ranged||0:0));
-  const armor=u.armor+(bonus.resist||0),resistance=(u.resistance??u.armor)+(bonus.resist||0);
-  return {...piece,pos,side,u,max,hp:max,ad,armor,resistance,bonus,growth,mp:u.start,
+  const {stats,gear}=loadout(piece),bonus=bonuses(u,team);
+  for(const k of ['haste','crit','power'])if(stats[k])bonus[k]=(bonus[k]||0)+stats[k];
+  const max=Math.round((u.hp*growth+(stats.hp||0))*factor(bonus.health||0));
+  const ad=Math.round((u.ad*growth+(stats.ad||0))*factor(u.range>1?bonus.ranged||0:0));
+  const armor=u.armor+(bonus.resist||0)+(stats.armor||0);
+  const resistance=(u.resistance??u.armor)+(bonus.resist||0)+(stats.resistance||0);
+  const timers={};
+  for(const [k,v] of Object.entries(gear))if(v.period)timers[k]=v.period;
+  return {...piece,pos,slot:pos-half,side,u,max,hp:max,ad,armor,resistance,bonus,growth,mp:Math.min(u.mana,u.start+(stats.mana||0)),
+    gearFx:gear,timers,burns:new Map(),hits:0,stored:0,soulsEarned:0,powerBonus:0,energy:0,small:0,overdrive:0,slowTime:0,
     shield:Math.round(max*(bonus.barrier||0)/100),kills:0,dealt:0,combo:0,streakTarget:null,
     wait:Math.random()*R.initiative,stun:0,giant:0,casting:0,from:pos,slide:0,swing:0,flash:0};
 }
@@ -162,21 +258,137 @@ function battle(state, emit=()=>{}){
   function charge(t,amount){
     if(!t.clone)t.mp=Math.min(t.u.mana,t.mp+amount*factor(t.bonus.charge||0));
   }
-  function hurt(f,t,raw,ignore=0,spell=false){
+  function foes(f){
+    return live().filter(t=>t.side!==f.side);
+  }
+  function teleport(f,escape){
+    const enemies=foes(f),occupied=new Set(live().map(t=>t.pos));
+    if(!enemies.length)return;
+    const choices=range(field).filter(i=>!occupied.has(i)).map(pos=>{
+      const nearest=Math.min(...enemies.map(t=>dist(t.pos,pos)));
+      const threats=enemies.filter(t=>dist(t.pos,pos)<=t.u.range).length;
+      return {pos,nearest,threats};
+    }).filter(v=>escape || v.nearest<=f.u.range);
+    choices.sort((a,b)=>a.threats-b.threats || b.nearest-a.nearest || dist(a.pos,f.pos)-dist(b.pos,f.pos));
+    if(choices.length){
+      f.slide=0;f.from=f.pos=choices[0].pos;
+      emit('cast',f,f,(escape?items.space:items.sling).name);
+    }
+  }
+  function blockControl(f){
+    if(!f.gearFx.cloak || f.cloakUsed)return false;
+    f.cloakUsed=true;
+    emit('cast',f,f,items.cloak.name);
+    return true;
+  }
+  function onKill(f){
+    f.kills++;
+    if(f.gearFx.soul){
+      f.soulsEarned++;
+      f.max+=items.soul.hp;f.ad+=items.soul.ad;
+      if(f.hp)f.hp+=items.soul.hp;
+    }
+  }
+  function hurt(f,t,raw,ignore=0,kind='basic'){
     if(!t.hp)return 0;
-    const source=f.owner??f;
-    const defense=spell?t.resistance:t.armor;
-    const scale=factor(boost(source)+(spell?f.bonus.magic||0:0));
-    const damage=Math.round(raw*scale*R.armorBase/(R.armorBase+defense*(1-ignore)));
+    const source=f.owner??f,atk=f.gearFx,def=t.gearFx;
+    if(def.reality && Math.random()*100<def.reality.chance){
+      emit('cast',t,t,def.reality.name);
+      return 0;
+    }
+    const spell=kind==='spell',magic=spell || kind==='energy';
+    const defense=magic?t.resistance:t.armor;
+    const pierce=!magic && atk.blade?atk.blade.pierce:0;
+    const spellBonus=(f.bonus.magic||0)+(atk.mind?.magic||0);
+    const scale=factor(boost(source)+(spell?spellBonus:0));
+    const reduction=t.small?factor(-def.pym.reduce):1;
+    const damage=Math.round(raw*scale*reduction*R.armorBase/(R.armorBase+defense*(1-ignore)*factor(-pierce)));
     const absorbed=Math.min(t.shield,damage),actual=Math.min(t.hp,damage-absorbed);
-    t.shield-=absorbed;
-    t.hp-=actual;
+    t.shield-=absorbed;t.hp-=actual;
     source.dealt+=actual+absorbed;
-    if(!t.hp && !t.clone && source.bonus.hunter)source.kills=Math.min(R.killCap,source.kills+1);
+    if(def.wakanda)t.stored+=actual;
+    const revived=!t.hp && def.time && !t.revived;
+    if(revived){
+      t.revived=true;t.stun=t.slowTime=0;t.burns.clear();
+      t.hp=Math.round(t.max*def.time.restore/100);
+      emit('cast',t,t,def.time.name);
+    }
+    if(!t.hp && !t.clone)onKill(source);
+    if(t.hp && def.gamma && !t.enraged && t.hp*100<=t.max*def.gamma.low){
+      t.enraged=true;t.max+=def.gamma.hp;t.hp+=def.gamma.hp;t.ad+=def.gamma.ad;
+      emit('cast',t,t,def.gamma.name);
+    }
+    if(t.hp && def.space && !t.escaped && t.hp*100<=t.max*def.space.low){
+      t.escaped=true;teleport(t,true);
+    }
+    if(spell && !revived && t.hp && atk.dark)t.burns.set(f,{remaining:atk.dark.duration,next:time+R.recoveryInterval});
     charge(t,R.manaHurt);
     t.flash=R.hitTime;
     emit('hit',f,t,actual);
     return actual;
+  }
+  function blast(f,item,kind='energy'){
+    for(const t of around(foes(f),f,item.radius))hurt(f,t,item.damage,0,kind);
+  }
+  function pulse(f){
+    const eq=f.gearFx;
+    for(const [attacker,burn] of f.burns){
+      if(time<burn.next)continue;
+      burn.next+=R.recoveryInterval;
+      hurt(attacker,f,items.dark.damage,0,'energy');
+      if(--burn.remaining<=0)f.burns.delete(attacker);
+      if(!f.hp)return;
+    }
+    if(eq.wakanda && f.stored>=eq.wakanda.threshold){
+      f.stored-=eq.wakanda.threshold;
+      blast(f,eq.wakanda);
+    }
+    for(const k of Object.keys(f.timers)){
+      if(time<f.timers[k])continue;
+      f.timers[k]+=eq[k].period;
+      if(k==='reactor')charge(f,eq[k].gain);
+      if(k==='shield')guard(f,eq[k].amount);
+      if(k==='cube')blast(f,eq[k]);
+      if(k==='power')f.powerBonus+=eq[k].gain;
+    }
+  }
+  function stackRings(f){
+    if(f.gearFx.rings)f.energy=Math.min(items.rings.cap,f.energy+1);
+  }
+  function afterSpell(f){
+    const eq=f.gearFx;
+    if(eq.quantum)f.overdrive=eq.quantum.duration;
+    if(eq.ward)guard(f,eq.ward.amount);
+    if(eq.storm)blast(f,eq.storm,'physical');
+  }
+  function basicAttack(f,t){
+    const eq=f.gearFx;
+    f.hits++;
+    stackRings(f);
+    f.combo=t===f.streakTarget?Math.min(f.combo+1,Math.max(R.comboCap,items.target.cap)):0;
+    f.streakTarget=t;
+    const crit=critChance(f);
+    const critical=crit>0 && Math.random()*100<crit;
+    const basic=f.ad*(f.giant?f.u.multiplier:1)*factor(Math.min(f.combo,R.comboCap)*(f.bonus.combo||0));
+    const dealt=hurt(f,t,basic*(critical?R.critMultiplier:1));
+    if(eq.symbiote && dealt)heal(f,dealt*eq.symbiote.leech/100);
+    if(eq.arm && f.hits<=eq.arm.cap)f.ad+=eq.arm.gain;
+    if(eq.plasma && f.hits%eq.plasma.every===0)hurt(f,t,eq.plasma.damage,0,'energy');
+    if(t.hp && eq.web && f.hits%eq.web.every===0 && !blockControl(t)){
+      t.slowTime=eq.web.duration;
+      t.wait=Math.max(t.wait,t.swing?1/attackSpeed(t):0);
+    }
+    if(eq.hammer && Math.random()*100<eq.hammer.chance){
+      const remaining=foes(f);
+      let last=t;
+      for(let j=0;j<eq.hammer.count && remaining.length;j++){
+        remaining.sort((a,b)=>dist(last.pos,a.pos)-dist(last.pos,b.pos));
+        const victim=remaining.shift();
+        emit('spell',last,victim,units.find(u=>u.effect==='thor'),f);
+        hurt(f,victim,eq.hammer.damage,0,'energy');
+        last=victim;
+      }
+    }
   }
   function heal(t,h){
     const a=Math.min(t.max-t.hp,Math.round(h));
@@ -188,14 +400,14 @@ function battle(state, emit=()=>{}){
     emit('guard',t,t,Math.round(h));
   }
   function relocate(f,pos,delay){
-    f.from=f.pos; f.pos=pos; f.slide=R.move; f.wait=delay;
+    f.from=f.pos; f.pos=pos; f.slide=f.moveTime=R.move/factor(propulsion(f)); f.wait=delay;
   }
   function stepToward(f,enemies){
     const taken=new Set(live().map(t=>t.pos));
     const queue=[{pos:f.pos}],seen=new Set([f.pos]);
     for(const node of queue){
       if(node.first!=null && enemies.some(t=>dist(node.pos,t.pos)<=f.u.range)){
-        relocate(f,node.first,R.move);
+        relocate(f,node.first,R.move/factor(propulsion(f)));
         return;
       }
       const score=i=>dist(i,enemies[0].pos);
@@ -228,10 +440,12 @@ function battle(state, emit=()=>{}){
     const friends=live().filter(t=>t.side===f.side && !t.clone).sort(byHP);
     const target=enemies[0], far=enemies.at(-1);
     const area=t=>around(enemies,t,u.radius+reach);
+    let resisted=false;
     const strike=(t,p=power,source=f)=>{
       emit('spell',source,t,u,f);
-      if(u.stun)t.stun=Math.max(t.stun,u.stun);
-      return hurt(f,t,p,u.ignore,true);
+      resisted=u.stun && blockControl(t);
+      if(u.stun && !resisted)t.stun=Math.max(t.stun,u.stun);
+      return hurt(f,t,p,u.ignore,'spell');
     };
     const many=list=>list.forEach(t=>strike(t));
     const vacant=pos=>near[pos].filter(j=>!live().some(t=>t.pos===j));
@@ -239,7 +453,7 @@ function battle(state, emit=()=>{}){
     emit('cast',f,f,u.skill);
     switch(u.effect){
       case 'war-machine':
-        guard(f,u.shield*f.growth);
+        guard(f,u.shield*f.growth*spellPower);
         many(area(target));break;
       case 'black-widow':strike(target);break;
       case 'hawkeye':many(enemies.slice(0,u.count));break;
@@ -270,7 +484,7 @@ function battle(state, emit=()=>{}){
           strike(next,power*(u.falloff??1)**i,last);
           last=next;
         }
-        if(u.shield){emit('spell',last,f,u,f);guard(f,u.shield*f.growth)}
+        if(u.shield){emit('spell',last,f,u,f);guard(f,u.shield*f.growth*spellPower)}
         break;
       }
       case 'black-panther':{
@@ -279,12 +493,12 @@ function battle(state, emit=()=>{}){
         strike(mark,power+(mark.max-mark.hp)*u.ratio);break;
       }
       case 'ant-man':
-        f.giant=u.duration;guard(f,u.shield*f.growth);many(area(f));break;
+        f.giant=u.duration;guard(f,u.shield*f.growth*spellPower);many(area(f));break;
       case 'venom':heal(f,strike(target)*u.ratio);break;
       case 'spider-man':{
         const spot=vacant(f.pos).sort((a,b)=>dist(a,far.pos)-dist(b,far.pos))[0];
         strike(far);
-        if(far.hp && spot!=null && dist(f.pos,far.pos)>1)relocate(far,spot,Math.max(far.wait,R.move));
+        if(!resisted && far.hp && spot!=null && dist(f.pos,far.pos)>1)relocate(far,spot,Math.max(far.wait,R.move));
         break;
       }
       case 'vision':
@@ -299,7 +513,7 @@ function battle(state, emit=()=>{}){
       }
       case 'hulk':{
         const group=area(f);
-        many(group);heal(f,u.heal*f.growth*group.length);break;
+        many(group);heal(f,u.heal*f.growth*group.length*spellPower);break;
       }
       case 'loki':{
         many(enemies.slice(0,targets));
@@ -330,38 +544,41 @@ function battle(state, emit=()=>{}){
   }
   let nextRecovery=R.recoveryInterval;
   function tick(){
-    if(!time)ambush();
+    if(!time){
+      ambush();
+      for(const f of fighters){
+        if(f.gearFx.sling)teleport(f,false);
+        if(f.gearFx.pym)f.small=items.pym.duration;
+      }
+    }
     time+=R.tick;
+    for(const f of live())if(f.hp)pulse(f);
     if(time>=nextRecovery){
       nextRecovery+=R.recoveryInterval;
       for(const t of live()){
-        if(t.bonus.regen && t.hp<t.max)heal(t,t.max*t.bonus.regen/100);
+        const regen=(t.bonus.regen||0)+(t.gearFx.extremis?.regen||0);
+        if(regen && t.hp<t.max)heal(t,t.max*regen/100);
         if(t.bonus.mana)charge(t,t.bonus.mana);
       }
     }
     for(const f of live().sort((a,b)=>a.wait-b.wait)){
-      for(const k of ['wait','slide','stun','flash','swing','giant','casting'])f[k]=Math.max(0,f[k]-R.tick);
+      for(const k of ['wait','slide','stun','flash','swing','giant','casting','small','slowTime','overdrive'])f[k]=Math.max(0,f[k]-R.tick);
       if(!f.hp || (f.clone && !f.owner.hp) || f.stun || f.wait)continue;
       const enemies=live().filter(t=>t.side!==f.side).sort((a,b)=>dist(f.pos,a.pos)-dist(f.pos,b.pos));
       if(!enemies.length)break;
       const t=enemies[0];
       if(dist(f.pos,t.pos)>f.u.range){stepToward(f,enemies);continue}
       f.swing=R.swingTime;
-      if(f.mp>=f.u.mana){cast(f,enemies);continue}
+      if(f.mp>=f.u.mana){stackRings(f);cast(f,enemies);afterSpell(f);continue}
       emit('attack',f,t,f.u);
-      if(f.bonus.combo){
-        f.combo=f.streakTarget===t?Math.min(f.combo+1,R.comboCap):0;
-        f.streakTarget=t;
-      }
-      const crit=f.bonus.crit && Math.random()*100<f.bonus.crit;
-      const basic=f.ad*(f.giant?f.u.multiplier:1)*factor(f.combo*(f.bonus.combo||0));
-      hurt(f,t,basic*(crit?R.critMultiplier:1));
+      basicAttack(f,t);
       charge(f,R.manaHit);
       f.wait=1/attackSpeed(f);
     }
     for(const t of fighters)if(t.clone && !t.owner.hp)t.hp=0;
     const left=live().filter(f=>f.side && !f.clone).length;
-    if(!left || !live().some(f=>!f.side) || time>=R.seconds)return {win:!left,left,ranking:ranking(fighters)};
+    if(!left || !live().some(f=>!f.side) || time>=R.seconds)return {win:!left,left,ranking:ranking(fighters),
+      souls:fighters.filter(f=>!f.side && f.soulsEarned).map(f=>({slot:f.slot,gain:f.soulsEarned}))};
   }
   return {fighters,teams,tick,get time(){return time}};
 }

@@ -164,12 +164,12 @@ function label(x,y,text,color,font){
 function figureBox(f){
   let {x,y,w}=centers[f.pos];
   if(f.slide){
-    const t=f.slide/R.move;
+    const t=f.slide/(f.moveTime||R.move);
     x+=(centers[f.from].x-x)*t;
     y+=(centers[f.from].y-y)*t-Math.sin(t*Math.PI)*w*.11;
   }
   const scale=1+(f.star-1)*.065;
-  const h=w*(units[f.id]?1.18:1.04)*scale*(f.giant?f.u.scale:1);
+  const h=w*(units[f.id]?1.18:1.04)*scale*(f.giant?f.u.scale:1)*(f.small?items.pym.scale:1);
   return {x,y,w,h};
 }
 function figureAt(list,clientX,clientY){
@@ -185,6 +185,22 @@ function figureAt(list,clientX,clientY){
   if(best)return best;
   const cell=hit(clientX,clientY);
   return list.find(f=>f.hp && f.pos===cell);
+}
+const itemPaths=new Map();
+function drawItemBadge(key,x,y,w){
+  const item=items[key];
+  if(!itemPaths.has(key))itemPaths.set(key,new Path2D(item.glyph));
+  const color=item.color||(item.stat?'#9bceff':'#ffdb84');
+  ctx.save();
+  ctx.translate(Math.round(x),Math.round(y));
+  ctx.fillStyle=item.relic?'#190e2d':item.stat?'#09182b':'#25190b';
+  ctx.fillRect(0,0,w,w);
+  ctx.strokeStyle=color;ctx.lineWidth=1;
+  ctx.strokeRect(.5,.5,w-1,w-1);
+  ctx.translate(1,1);ctx.scale((w-2)/24,(w-2)/24);
+  ctx.lineWidth=2.4;ctx.lineJoin='round';ctx.lineCap='round';
+  if(item.relic){ctx.fillStyle=color;ctx.fill(itemPaths.get(key))}
+  ctx.stroke(itemPaths.get(key));ctx.restore();
 }
 function drawFigure(f,now){
   if(f.hp<=0)return;
@@ -205,12 +221,16 @@ function drawFigure(f,now){
   }
   ctx.restore();
   if(f.shield)ellipse(ctx,x,y-h*.33,w*.416,h*.456,null,'#a5eeff',1.7);
-  const l=w*.61, by=y-h*(f.id===units.length?.59:.912),bh=Math.max(3,w*.046);
+  const l=w*.61,bh=Math.max(3,w*.046);
+  const gear=f.gear??[],badge=Math.round(Math.max(12,Math.min(w*.18,22)));
+  const by=Math.max(14,y-h*(f.id===units.length?.59:.912)-(gear.length?badge+2:0));
   ctx.fillStyle='#070e21';ctx.fillRect(x-l/2-1,by-1,l+2,bh*1.66+3);
   ctx.fillStyle=f.side?'#ff7779':'#57efb5';ctx.fillRect(x-l/2,by,l*(f.hp/f.max),bh);
   if(f.shield){ctx.fillStyle='#e1faff';ctx.fillRect(x-l/2,by,l*Math.min(1,f.shield/f.max),bh)}
   ctx.fillStyle='#55aaff';ctx.fillRect(x-l/2,by+bh+1,l*f.mp/f.u.mana,bh*.66);
   if(f.id!==units.length)label(x,by-2,'★'.repeat(f.star),'#ffdf80',Math.max(9,w*.113));
+  const start=x-(gear.length*(badge+1)-1)/2;
+  gear.forEach((key,i)=>drawItemBadge(key,start+i*(badge+1),by+bh*1.66+3,badge));
   if(f.stun)label(x,by+w*.24,'✦ ✦','#ffdd79',14);
 }
 function emit(type,f,t,value,caster=f){
