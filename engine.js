@@ -246,11 +246,13 @@ function lineup(pieces){
   }
   return traits;
 }
-const tier=n=>Math.max(0,n-R.synergyStart+1);
+const rosterByTrait=lineup(units.map((_,id)=>({id})));
+const fullTrait=(key,n)=>n===rosterByTrait[key]?.length;
+const tier=(key,n)=>Math.max(0,n-R.synergyStart+1)+(fullTrait(key,n)?R.fullSynergyBonus:0);
 function bonuses(u,team){
   const out={};
   for(const key of [u.origin,u.role]){
-    const level=tier(team[key]?.length??0);
+    const level=tier(key,team[key]?.length??0);
     if(level)for(const [k,v] of Object.entries(DB.synergies[key].per))out[k]=v*level;
   }
   return out;

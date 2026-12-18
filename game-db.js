@@ -6,7 +6,7 @@ window.GAME_DB = {
     "gold": 6,
     "health": 50,
     "level": 3,
-    "maxLevel": 8,
+    "maxLevel": 9,
     "columns": 7,
     "halfRows": 3,
     "bench": 9,
@@ -36,6 +36,7 @@ window.GAME_DB = {
       16,
       24,
       32,
+      40,
       0
     ],
     "odds": [
@@ -83,7 +84,8 @@ window.GAME_DB = {
         32,
         26,
         10
-      ]
+      ],
+      [12, 20, 32, 26, 10]
     ],
     "income": 5,
     "interestEvery": 10,
@@ -99,6 +101,7 @@ window.GAME_DB = {
     "tick": 0.05,
     "move": 0.32,
     "synergyStart": 2,
+    "fullSynergyBonus": 2,
     "critMultiplier": 1.5,
     "killCap": 4,
     "comboCap": 5,
@@ -502,7 +505,8 @@ window.GAME_DB = {
     "enemy": "적군",
     "start": "시작",
     "synergy": "시너지",
-    "traitRule": "같은 시너지를 가진 서로 다른 영웅 2명부터 발동합니다. 한 명이 더 출전할 때마다 해당 영웅들의 효과가 한 단계씩 강해집니다. 대기석과 분신은 제외합니다.",
+    "fullSynergy": "전원 출전",
+    "traitRule": "같은 시너지를 가진 서로 다른 영웅 2명부터 발동합니다. 한 명이 더 출전할 때마다 해당 영웅들의 효과가 한 단계씩 강해집니다. 소속 영웅이 모두 출전하면 추가로 {bonus}단계 강화됩니다. 대기석과 분신은 제외합니다.",
     "nextTier": "다음",
     "initial": "기본 효과",
     "active": "활성",

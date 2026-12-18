@@ -44,8 +44,8 @@ function traitText(key,level){
 function traitsFor(u,team){
   if(!u.origin)return '';
   return [u.origin,u.role].map(key=>{
-    const n=team?.[key]?.length||0,level=tier(n);
-    const label=team?(level?n+T.teamCount+' · '+T.active:n+'/'+R.synergyStart+' · '+T.reserve):T.initial;
+    const n=team?.[key]?.length||0,level=tier(key,n);
+    const label=team?(level?n+T.teamCount+' · '+(fullTrait(key,n)?T.fullSynergy:T.active):n+'/'+R.synergyStart+' · '+T.reserve):T.initial;
     return '<div class="trait-note"><b class="'+(level?'lit':'')+'">'+key+' · '+label+'</b> '+traitText(key,level||1)+'</div>';
   }).join('');
 }
@@ -170,7 +170,7 @@ function synergyBar(){
   const keys=Object.keys(team).sort((a,b)=>team[b].length-team[a].length);
   $('traitList').innerHTML=keys.map(key=>{
     const n=team[key].length;
-    return '<button data-trait="'+key+'" aria-label="'+key+' '+n+T.teamCount+'" class="'+(tier(n)?'lit':'')+'">'+glyph(DB.synergies[key].glyph)+'<b>'+n+'</b></button>';
+    return '<button data-trait="'+key+'" aria-label="'+key+' '+n+T.teamCount+'" class="'+(fullTrait(key,n)?'lit full':tier(key,n)?'lit':'')+'">'+glyph(DB.synergies[key].glyph)+'<b>'+n+'</b></button>';
   }).join('');
   $('traitList').querySelectorAll('button').forEach(el=>{
     el.onpointerenter=e=>{if(e.pointerType!=='touch')showTraitTip(el,team)};
@@ -179,12 +179,12 @@ function synergyBar(){
   });
 }
 function traitRow(key,team){
-  const ids=team[key]||[],n=ids.length,level=tier(n);
+  const ids=team[key]||[],n=ids.length,level=tier(key,n);
   const members=units.map((u,i)=>(u.origin===key || u.role===key)?'<span class="'+(ids.includes(i)?'present':'absent')+'">'+portrait(i)+'</span>':'').filter(Boolean);
   const next=Math.max(R.synergyStart,n+1);
-  return '<section class="trait-row"><strong class="'+(level?'lit':'')+'">'+glyph(DB.synergies[key].glyph)+key+' · '+n+T.teamCount+'</strong><div class="members">'+members.join('')+'</div>'+
+  return '<section class="trait-row"><strong class="'+(level?'lit':'')+'">'+glyph(DB.synergies[key].glyph)+key+' · '+n+T.teamCount+(fullTrait(key,n)?' · '+T.fullSynergy:'')+'</strong><div class="members">'+members.join('')+'</div>'+
     (level?'<p>'+traitText(key,level)+'</p>':'')+
-    (next<=members.length?'<small>'+T.next+' '+next+T.teamCount+' · '+traitText(key,level+1)+'</small>':'')+'</section>';
+    (next<=members.length?'<small>'+(fullTrait(key,next)?T.fullSynergy:T.next)+' '+next+T.teamCount+' · '+traitText(key,tier(key,next))+'</small>':'')+'</section>';
 }
 function showTraitTip(el,team){
   if(drag || modal.open)return;
@@ -197,7 +197,7 @@ function showTraitTip(el,team){
 function showTraits(first){
   const team=fight?.teams[0]??lineup(state.slots.slice(0,half));
   const keys=Object.keys(DB.synergies).sort((a,b)=>Number(b===first)-Number(a===first)||(team[b]?.length||0)-(team[a]?.length||0));
-  dialog('<h2>'+T.synergy+'</h2><p>'+T.traitRule+'</p>'+keys.map(key=>traitRow(key,team)).join(''));
+  dialog('<h2>'+T.synergy+'</h2><p>'+T.traitRule.replace('{bonus}',R.fullSynergyBonus)+'</p>'+keys.map(key=>traitRow(key,team)).join(''));
 }
 function bars(rows){
   if(!rows?.length)return '<p>'+T.emptyRanks+'</p>';

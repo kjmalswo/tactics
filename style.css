@@ -33,9 +33,10 @@ header{height:clamp(66px,9vh,84px);flex:none;position:relative;justify-content:s
 #health i{background:repeating-linear-gradient(90deg,transparent 0 18px,#63364e55 18px 20px),linear-gradient(#ff948b,#e84356)}
 main{position:relative;flex:1;isolation:isolate;min-height:0}
 canvas{position:absolute;width:100%;height:100%;display:block;touch-action:none}
-#foe,#team,#play,#speed,#inspector,#toast{position:absolute}
-#foe,#team{gap:8px;background:linear-gradient(105deg,#0b1629f5,#1c3049ed);padding:8px 20px;border:1px solid #998460;color:#ffe6b2;box-shadow:0 4px 10px #060a1f60}
-#foe{top:2%;left:50%;transform:translateX(-50%);border-radius:30px;white-space:nowrap;pointer-events:none}
+#team,#play,#speed,#inspector,#toast{position:absolute}
+#team{gap:8px;background:linear-gradient(105deg,#0b1629f5,#1c3049ed);padding:8px 20px;border:1px solid #998460;color:#ffe6b2;box-shadow:0 4px 10px #060a1f60}
+#foe{justify-content:center;gap:5px;color:#ffe6b2;font-size:13px;line-height:18px;white-space:nowrap;border-radius:5px}
+#foe svg{width:14px;height:14px}
 #foe small{color:#ffa49e}#foe svg{color:#ff9589}
 #team{bottom:5%;left:3.3vw;font-size:16px;border-radius:7px}
 #team strong{font:700 21px Georgia,serif}
@@ -101,7 +102,7 @@ dialog.book{width:min(820px,96vw)}
  .tracker{left:40%}#track{gap:5px}#track i{width:5px;height:5px}#round{font-size:13px}#round strong{font-size:17px}
  .account button{width:28px;height:30px;font-size:12px}#health{font-size:15px;gap:3px}#health svg{width:14px}
  #team,#play{bottom:3%;font-size:13px;padding:7px 12px}#team strong{font-size:15px}#speed{bottom:3%;right:46%;padding:6px 9px}
- #foe{font-size:12px;padding:6px 12px;top:3%}
+ #foe{font-size:11px;letter-spacing:-.3px}
  #bench{gap:2px}.slot{width:10.3vw}.slot img{height:auto;width:115%}.slot b{font-size:9px}
  footer{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 72px;gap:7px;padding:9px 7px}
  #shop{grid-area:1/1/2/3;width:100%}#actions,#economy{width:100%;max-width:none;display:grid;gap:4px 6px;padding:0}
@@ -110,7 +111,7 @@ dialog.book{width:min(820px,96vw)}
  #actions button,#xpBtn{height:100%;gap:4px;font-size:12px}.card .cost,.cost{font-size:13px;padding:2px 4px}.card .name{display:block;font-size:13px}.card small{display:block;font-size:10px}.card img{height:min(30vw,122%);top:0}.card .badge{top:22px;font-size:9px}
  #inspector{top:0;padding:10px;width:245px;font-size:12px}#inspector .stats{display:none}#inspector img{width:40px;height:40px}#inspector p{margin:3px 0}#toast{bottom:20%;font-size:12px}
 }
-@media(max-width:445px){.tracker{left:34%}#track{gap:4px}#track i{width:4px;height:4px}.account{gap:3px}.account button{width:25px}#info .stats{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:445px){.tracker{left:34%}#foe{font-size:10px}#track{gap:4px}#track i{width:4px;height:4px}.account{gap:3px}.account button{width:25px}#info .stats{grid-template-columns:repeat(3,1fr)}}
 /* Hero cards and the interactive Sculta turntable */
 .card img{height:247%;top:-9%}
 .card .name{font-size:clamp(12px,1.14vw,18px);left:5%;right:5%;gap:3px}
@@ -146,6 +147,8 @@ dialog.book{width:min(820px,96vw)}
 #traitList{display:flex;flex-flow:column nowrap;align-items:center;gap:3px;min-height:0;overflow-y:auto;scrollbar-width:none;pointer-events:auto;overscroll-behavior:contain}
 #traitList button{--hex:polygon(50% 0,97% 24%,97% 76%,50% 100%,3% 76%,3% 24%);position:relative;isolation:isolate;clip-path:var(--hex);width:clamp(36px,5.1vh,52px);height:clamp(36px,5.1vh,52px);flex:none;background:#8395b4;color:#ccd7e9;box-shadow:none;border:none;padding:0}
 #traitList button:before{content:"";position:absolute;inset:2px;clip-path:var(--hex);background:linear-gradient(145deg,#304361,#091525);z-index:-1}
+#traitList button.lit.full{background:#ffdb7c;color:#ffdb7c}
+#traitList button.lit.full:before{background:linear-gradient(145deg,#865019,#39250d)}
 #traitList button.lit{background:#7efbe0;color:#affff2}
 #traitList button.lit:before{background:linear-gradient(145deg,#166564,#092735)}
 #traitList button:is(:hover,:focus-visible){background:var(--gold);color:#fff4cc}
