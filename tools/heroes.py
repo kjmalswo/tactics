@@ -43,6 +43,9 @@ palette={
  'drax':('95a099','15202e','161821','95a099','95a099'),
  'groot':('785438','785438','785438','785438','765238'),
  'quicksilver':('748393','18191d','484f58','d69d79','c6bbaa'),
+ 'white-widow':('18212c','e4e8ed','c6ccd4','edba97','a3794f'),
+ 'ancient-one':('dc9319','27212b','19141c','e8ad88','e8ad88'),
+ 'hela':('0b151b','0a121a','0a1415','ecb69e','10161b'),
  'wolverine':('ffc116','edab0c','123160','c6865e','362628')
 }
 def clamp(a):return np.clip(a,0,1)
@@ -114,6 +117,8 @@ def ribbon(m,pts,widths,t=.03):
     fabric(m,grid,t)
 def handtargets(i):
     # Elbow and grip guide vectors, with lengths preserved by the rig.
+    if hero=='ancient-one':return (1.36,.053,-2.149),(1.476,1.531,-1.94)
+    if hero=='hela':return (1.032,.127,-2.442),(.923,1.617,-1.88)
     if hero=='wasp':return ((1.93,.05,-1.3),(1.65,1.38,-.47)) if i<0 else ((1.34,-.4,-1.99),(1.33,1.55,-1.4))
     if hero=='quicksilver':return ((.67,1.82,-1.7),(-1.37,1.56,1.8)) if i<0 else ((.84,-1.76,-1.92),(.23,1.67,-1.97))
     if hero in ['drax','wolverine','groot']:return (1.03,-.14,-2.4),(.63,1.13,-2.27)
@@ -195,7 +200,7 @@ def anatomy():
         posed=upper*(1-mix)+lower*mix
         fore=unit(w-e)
         hand=(rest-wr)@unit(wr-el)
-        grip=hero not in ['vision','scarlet-witch','doctor-strange','black-panther','spider-man','venom','iron-man','groot','quicksilver','wasp']
+        grip=hero not in ['vision','scarlet-witch','doctor-strange','black-panther','spider-man','venom','iron-man','groot','quicksilver','wasp','ancient-one']
         if grip:
             short=w+(posed-w)*(.41 if not brute else .46)
             posed+=(short-posed)*ease((hand+.01)/.4)[:,None]
@@ -280,6 +285,14 @@ def finish(path):
                     paint(beard,hc)
             if hero=='captain-america':paint(z>17.11,blue)
         if hero=='star-lord':paint((u<.56+.13*(z-10.4))&(y>.72)&(z>10.23)&(z<14.81),'c3babb')
+        if hero=='white-widow':
+            paint((arm&(z>9.46))|((z>9.85)&(z<10.83)&~arm),white)
+        if hero=='ancient-one':
+            paint(arm&(z<12.315),face)
+            paint(z>17.431,face)
+        if hero=='hela':
+            paint((z>14.659)&(u>1.077)&(z<15.195),face)
+            paint((z>16.133)&(z<16.22)&(u<.253)&(y>1.461),'712831')
         if hero=='gamora':
             paint(arm&(z>10.75),face)
             paint((z>14.11+u*.77)&(z<15.32)&(y>.36),face)
@@ -472,7 +485,7 @@ def faceparts():
         for i in sides:cord(white,.043,(0,1.69,17.735),(i*.166,1.73,17.297))
         box(white,0,1.73,17.46,.215,.04,.064)
     elif hero in ['daredevil','wolverine']:cowl()
-    elif hero not in ['groot','drax']:hairdo()
+    elif hero not in ['groot','drax','ancient-one','hela']:hairdo()
     if hero in ['loki','scarlet-witch']:
         m='*'+(gold if hero=='loki' else red)
         for i in sides:
@@ -621,7 +634,7 @@ def leg(i):
         cord('*'+(iron if armor else tint(boot,1.891)),.026,*chain)
     for k in range(3):
         band(tint(boot,1.327),1.082+.177*k,.045,.092)
-    if hero in ['wong','doctor-strange','loki','shang-chi','scarlet-witch']:return
+    if hero in ['ancient-one','wong','doctor-strange','loki','shang-chi','scarlet-witch']:return
     p,r=at(5,.27);cx,cy=p
     k='*'+gold if hero=='iron-man' else '*'+iron if armor else tint(pants,.76)
     orb(k,cx,cy+r[1]-.097,5,.488,.236,.604,-i*10)
@@ -653,7 +666,7 @@ def arm(i):
     def band(m,start,end,r,rr=None,upper=False,n=32):
         a,c=(sh,b) if upper else (b,w)
         rod(m,a+(c-a)*start,a+(c-a)*end,r,rr,n)
-    if hero not in ['vision','scarlet-witch','doctor-strange','black-panther','spider-man','venom','iron-man','groot','quicksilver','wasp']:
+    if hero not in ['vision','scarlet-witch','doctor-strange','black-panther','spider-man','venom','iron-man','groot','quicksilver','wasp','ancient-one']:
         glove=face if hero in ['wong','shang-chi','star-lord','thor','loki','hulk'] else wine if hero=='captain-america' else ink
         if hero=='bucky' and i>0:glove='*'+steel
         if hero in ['drax','gamora']:glove=face
@@ -665,6 +678,7 @@ def arm(i):
             pos=h+vec(-i*.126,.269,(j-1.5)*.185)*f
             orb(glove,*pos,.286*f,.168*f,.119*f,12,n=16)
         orb(glove,*(h+vec(-i*.285,.078,.18)*f),.166*f,.326*f,.212*f,18*i)
+    if hero in trio:return
     if hero in ['drax','gamora','daredevil','wolverine','wasp','quicksilver']:
         if hero=='drax':return
         m={'gamora':'34202a','daredevil':'261721','wolverine':boot,'wasp':iron,'quicksilver':'7e90a7'}[hero]
@@ -753,7 +767,7 @@ def cape(m):
             row.append((x,y,z))
         grid.append(row)
     fabric(m,grid,.077)
-    for col in (0,-1):cord('*'+(gold if hero in ['vision','loki','doctor-strange'] else wine),.043,*[row[col] for row in grid])
+    for col in (0,-1):cord('*'+(gold if hero in ['vision','loki','doctor-strange'] else teal if hero=='hela' else wine),.043,*[row[col] for row in grid])
     joint='body'
     for i in sides:
         orb(m,i*1.423,-.207,14.544,.91,1.2,.46,i*8)
@@ -1395,6 +1409,147 @@ def rocket():
     box('*'+iron,x+.398,y,7.749,1.217,.481,.253)
     disk('+'+cyan,x,y+.912,14.626,.322,.073)
 
+def widow():
+    global joint
+    joint='head'
+    # Swept braided bun with interleaved strands and escaped wisps.
+    orb(hc,0,-.591,17.228,.634,.556,.548,n=56)
+    for j in range(56):
+        t=j*pi/28
+        p=bezier((.11*sin(t),-.523+.061*cos(t),18.019),(.931*sin(t),-1.569,18.1+.51*cos(t)),(.717*sin(t+.78),-1.24,17.043+.48*cos(t)),(.286*sin(t),-.47,17.24),n=22)
+        lock(tint(hc,1+.204*sin(j)),p-vec(0,0,.32),.029+.066*np.sin(np.linspace(.1,3.1,len(p))))
+    joint='body'
+    for j in range(34):box('*'+steel,0,front(0,10.96+j*.117)+.093,10.96+j*.117,.11,.087,.045)
+    for i in sides:
+        joint='head'
+        for j in range(5):
+            p=bezier((i*(.63+.019*j),1.106,17.657-.024*j),(i*.974,1.11,16.799),(i*.79,.91,16.066),(i*(.951+.034*j),1.172,15.19+.165*j),n=24)
+            lock(hc,p,np.linspace(.021,.004,len(p)))
+        joint='body'
+        for j in range(3):
+            path2('364353',.031,mirror(i,[(.155,11.17+j*.198),(1.143,11.837+j*.198),(1.534,12.33+.148*j)]))
+        path2(ink,.134,mirror(i,[(1.385,11.265),(1.696,13.88),(1.414,14.774)]))
+        path2(iron,.033,mirror(i,[(.061,14.237),(.539,14.569),(1.34,14.788)]))
+        for j in range(3):
+            box(ink,i*(.55+.403*j),1.616-.143*j,10.136,.358,.182,.426)
+        # Twin batons mounted across the back.
+        rod(ink,(-i*1.197,-1.25,10.74),(i*2.174,-1.27,16.442),.115)
+        for j in range(6):
+            p=vec(i*(1.612+.09*j),-1.27,15.48+.153*j)
+            rod('*'+steel,p,p+vec(i*.034,0,.057),.12)
+        joint='armL' if i>0 else 'armR'
+        sh,b,w,h=arms[i]
+        orb('*'+silver,*sh,.697,.692,.793,n=48)
+        for j in [.238,.801,.902]:
+            rod(steel,sh+(b-sh)*j,sh+(b-sh)*(j+.075),.657 if j<.4 else .496)
+        rod(white,b,w,.531,.319,n=48)
+        for j in range(24):
+            t=j*pi/12
+            v=vec(cos(t),sin(t),0)
+            rod('*'+ink,b*.259+w*.741+v*.442,w+v*.396,.063,n=16)
+        if i<0:gun(h,i,False)
+        joint='legL' if i>0 else 'legR'
+        for z in ([6.91,7.88] if i<0 else [7.59]):
+            q=figure[(abs(figure[:,2]-z)<.202)&(i*figure[:,0]>0)&(i*figure[:,0]<2.211)]
+            lo,hi=q.min(0),q.max(0)
+            x,y,_=(lo+hi)/2
+            a,d,_=(hi-lo)/2+.076
+            shell(iron,[(z-.099,a,d,x,y),(z+.099,a,d,x,y)])
+            box(ink,x+i*a*.895,y+.272,z,.462,.63,1.214,-i*7)
+            box('*'+steel,x+i*a*.895,y+.61,z,.254,.085,.161)
+        cord(steel,.031,*[(i*(1.455+.071*j),1.202-.02*j,9.886-j*.281)for j in range(7)])
+
+def sorcerer():
+    global joint
+    joint='body'
+    # Pleated skirt and raised collar.
+    for layer in range(2):
+        grid=[]
+        for u in np.linspace(0,1,56):
+            row=[]
+            for t in np.linspace(.132+.321*layer,2*pi-.132-.321*layer,91):
+                fold=.153*u*cos(16*t+2*u)+.077*sin(t*11-u)
+                x=(1.78+u*(1.64+.59*layer)+fold+.184*layer)*sin(t)
+                y=.39+(1.426+1.36*u+fold+.236*layer)*cos(t)-u*.233
+                row.append((x,y,10.147-u*(9.06-.61*layer)+.291*u*cos(4*t)))
+            grid.append(row)
+        fabric(['96511a','d68d19'][layer],grid,.057)
+        for k in [0,-1]:cord(gold,.047,*[r[k]for r in grid])
+    fabric(main,[[(r*sin(t),.321+r*cos(t),z)for t in np.linspace(.774,5.51,54)] for z,r in [(14.63,.951),(15.09,.897),(15.637,.957),(15.778,1.016)]],.069)
+    for j in range(10):
+        z=9.72+.119*j
+        shell('321e20',[(z,1.84,1.334,0,.356),(z+.098,1.851,1.357,0,.356)])
+    for i in sides:
+        joint='body'
+        for j in range(5):
+            path2('ffc440' if j%2 else 'b77514',.089,mirror(i,[(.025,11.11+j*.531),(.67,12.582+.421*j),(1.02,14.62+.049*j)]),.124)
+        # Separate silk lapels flow out from the shoulders.
+        cloth=bezier((i*1.36,.663,14.841),(i*1.04,2.34,12.343),(i*2.631,1.8,6.615),(i*3.921,.36,2.839),(i*4.215,-1.361,2.061),n=54)
+        ribbon('efaa24',cloth,np.linspace(.345,.536,len(cloth)),.066)
+        for j in sides:
+            cord('ffcd59',.032,*[(x+j*r,y,z)for (x,y,z),r in zip(cloth,np.linspace(.325,.514,len(cloth)))])
+        joint='armL' if i>0 else 'armR'
+        sh,b,w,h=arms[i]
+        orb(main,*sh,.811,.817,.721,n=52)
+        lock('d68c18',np.linspace(sh,b,35),[.785-.183*t+.068*sin(41*t) for t in np.linspace(0,1,35)],48)
+        for j in range(5):
+            p=b+(sh-b)*.081*j
+            rod('be7515' if j%2 else 'efa41b',p,p+(sh-b)*.071,.622+.064*sin(j*4),.651,n=44)
+        rod('ac6414',b,b+(w-b)*.121,.609,.526)
+        sigil(*(h+vec(.237*i,.926,-.189)),1.367)
+
+def goddess():
+    global joint
+    cape('05332e')
+    joint='head'
+    metal='*10554e'
+    shell('*102425',[(17.101,.932,1.157,0,.48),(17.438,.911,1.112,0,.49),(17.836,.713,.963,0,.469),(18.082,.418,.62,0,.46),(18.16,.121,.148,0,.412)],n=80)
+    for i in sides:
+        joint='head'
+        orb('*152527',i*.813,.448,16.98,.194,.758,.718,n=48)
+        for j in range(3):
+            path2(metal,.052,mirror(i,[(.025,16.917+j*.16),(.335,17.394+j*.156),(.701,17.615+.066*j)]),.152)
+        # Bladed, branching crown, each ridge follows its own curved spine.
+        for k,points in enumerate([
+            [(.63,16.99),(1.313,16.397),(2.223,15.762),(2.374,17.676),(2.956,18.912)],
+            [(.624,17.424),(2.222,17.754),(4.68,16.02),(5.712,18.552),(5.891,18.88)],
+            [(.518,17.728),(1.811,18.014),(3.842,18.307),(2.512,19.414),(2.133,19.611)],
+            [(.532,17.515),(.941,17.998),(1.608,18.551),(1.001,18.631),(.763,19.044)],
+            [(1.937,16.448),(2.656,16.641),(3.479,15.768),(4.809,15.302),(5.637,17.617)]]):
+            p=bezier(*[(i*x,.567-.233*k-.071*x,z)for x,z in points],n=46)
+            widths=np.interp(np.arange(46),[0,15,22,39,45],[.194,.156,.179,.064,.008])*(.68 if k==3 else 1)
+            lock('*092825',p,widths,28)
+            lock(metal,p+np.outer(widths,[0,.923,.221]),widths*.173,10)
+            tip=p[18]
+            rod('*092825',tip,tip+vec(.093*i,0,-.439),.179,.006)
+        joint='body'
+        for j in range(3):
+            path2(metal,.046,mirror(i,[(.137+j*.068,10.353),(.15+j*.121,12.147),(.421+j*.278,12.563),(1.496,13.221+.123*j)]),.087)
+            path2(metal,.045,mirror(i,[(.116+j*.066,12.876),(.191+j*.128,13.966),(.882+j*.074,14.674),(1.61,14.132+.131*j)]),.099)
+        joint='armL' if i>0 else 'armR'
+        sh,b,w,h=arms[i]
+        rod(metal,b+(w-b)*.28,w,.564,.329,n=44)
+        # Openwork twin necroswords.
+        d=unit(vec(i*.68,.135,-.91))
+        side=vec(.8*i,0,.596)
+        rod('*152829',h-d*.967,h+d*.838,.111)
+        for j in sides:
+            guard=bezier(h+d*.286,h+d*.86+side*j*.864,h+d*1.391+side*j*.315,h+d*1.53,n=24)
+            lock(metal,guard,np.linspace(.127,.047,len(guard)),16)
+            rail=bezier(h+d*.732,h+d*2.748+side*j*.121,h+d*3.927+side*j*.327,h+d*5.628,n=45)
+            lock('*173534',rail,np.interp(np.arange(45),[0,12,27,39,44],[.129,.183,.109,.086,.005]),20)
+            cord('*428b82',.016,*[v+vec(0,.111,0)for v in rail[:38]])
+        joint='legL' if i>0 else 'legR'
+        for j in sides:
+            curve=[]
+            for z in np.linspace(1.58,8.92,37):
+                q=figure[(abs(figure[:,2]-z)<.235)&(figure[:,0]*i>0)&(abs(figure[:,0])<2.33)]
+                x=(q[:,0].max()+q[:,0].min())/2
+                curve.append((x+j*(.276+.112*cos(2*z)),q[:,1].max()+.064,z))
+            cord(metal,.045,*curve)
+
+trio={'white-widow':widow,'ancient-one':sorcerer,'hela':goddess}
+
 def write_body(f):
     # Densify facial and upper body contours before Sculta subdivision.
     # Share split edges with their neighbours, including transition polygons.
@@ -1403,7 +1558,7 @@ def write_body(f):
     quads=[]
     rest=[]
     for faceids in faces:
-        if figure[faceids,2].mean()<12.61:
+        if figure[faceids,2].mean()<(6.55 if hero in trio else 12.61):
             rest.append(faceids)
             continue
         mid=len(verts)
@@ -1432,7 +1587,7 @@ def write_body(f):
 def generate(u):
     global hero,main,pants,boot,face,hc,lines,female,brute,masked,armor,accent,joint,assets
     hero=u['model'];main,pants,boot,face,hc=palette[hero];accent=u['light']
-    female=hero in ['black-widow','scarlet-witch','gamora','wasp'];brute=hero in ['hulk','venom'];armor=hero in ['war-machine','iron-man']
+    female=hero in trio or hero in ['black-widow','scarlet-witch','gamora','wasp'];brute=hero in ['hulk','venom'];armor=hero in ['war-machine','iron-man']
     masked=armor or hero in ['wasp','ant-man','deadpool','venom','black-panther','spider-man']
     lines=['figure = load("figure.obj") | subsurf(1) | smooth(angle=80) | mat("Suit",color=(1,1,1),roughness=.49)']
     assets={}
@@ -1446,12 +1601,13 @@ def generate(u):
         else:
             faceparts()
             costume()
-            if hero in ['gamora','wasp','daredevil','quicksilver','wolverine','drax']:special_gear()
+            if hero in trio:trio[hero]()
+            elif hero in ['gamora','wasp','daredevil','quicksilver','wolverine','drax']:special_gear()
             else:gear()
     with tempfile.TemporaryDirectory() as td:
         if hero!='rocket':
             with Path(td,'figure.obj').open('w') as f:
-                if hero in ['gamora','wasp','daredevil','quicksilver','wolverine','drax','groot']:write_body(f)
+                if hero in trio or hero in ['gamora','wasp','daredevil','quicksilver','wolverine','drax','groot']:write_body(f)
                 else:
                     np.savetxt(f,figure*[1,-1,1],fmt='v %.5f %.5f %.5f')
                     np.savetxt(f,faces+1,fmt='f %d %d %d %d')

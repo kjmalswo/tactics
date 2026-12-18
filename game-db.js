@@ -11,8 +11,10 @@ window.GAME_DB = {
     "halfRows": 3,
     "bench": 9,
     "gearSlots": 3,
-    "lootPerRound": 1,
-    "lootCreep": 2,
+    "materialChance": 25,
+    "creepMaterialChance": 50,
+    "relicChance": 10,
+    "relicOptions": 3,
     "relicRounds": [5, 9, 13],
     "offers": 5,
     "merge": 3,
@@ -239,7 +241,10 @@ window.GAME_DB = {
     {"name": "드랙스", "cost": 2, "origin": "우주종족", "role": "수호자", "hp": 955, "armor": 46, "ad": 56, "speed": 0.72, "range": 1, "mana": 87, "start": 38, "basic": "쌍단검", "skill": "파괴자의 반격", "desc": "주변 1칸의 적을 베고 적중한 적 하나당 보호막을 얻는다.", "effect": "drax", "power": 158, "model": "drax", "color": "85453b", "light": "ff8558", "radius": 1, "shield": 105, "visualScale": 1.04},
     {"name": "그루트", "cost": 3, "origin": "우주종족", "role": "수호자", "hp": 1070, "armor": 56, "ad": 56, "speed": 0.68, "range": 1, "mana": 100, "start": 44, "basic": "덩굴 채찍", "skill": "뿌리 감옥", "desc": "뿌리로 주변 1칸의 적을 기절시키고 자신과 주변 1칸의 아군에게 보호막을 씌운다.", "effect": "groot", "power": 159, "model": "groot", "color": "66752f", "light": "acff69", "radius": 1, "stun": 1.35, "shield": 176, "visualScale": 1.12},
     {"name": "퀵실버", "cost": 3, "origin": "초인", "role": "침투자", "hp": 725, "armor": 31, "ad": 65, "speed": 1.02, "range": 1, "mana": 78, "start": 32, "basic": "초속 타격", "skill": "은빛 섬광", "desc": "최대 세 적을 잇달아 타격하고 마지막 적 옆 빈칸으로 이동한다.", "effect": "quicksilver", "power": 176, "model": "quicksilver", "color": "557398", "light": "98edff", "count": 3, "delay": 0.075},
-    {"name": "울버린", "cost": 4, "origin": "초인", "role": "격투가", "hp": 1030, "armor": 44, "ad": 81, "speed": 0.94, "range": 1, "mana": 84, "start": 36, "basic": "발톱 베기", "skill": "광전사의 발톱", "desc": "아다만티움 발톱으로 최대 네 번 연속 공격하고 입힌 피해의 45%만큼 체력을 회복한다.", "effect": "wolverine", "power": 148, "model": "wolverine", "color": "d29717", "light": "ffe797", "count": 4, "delay": 0.096, "ratio": 0.45}
+    {"name": "울버린", "cost": 4, "origin": "초인", "role": "격투가", "hp": 1030, "armor": 44, "ad": 81, "speed": 0.94, "range": 1, "mana": 84, "start": 36, "basic": "발톱 베기", "skill": "광전사의 발톱", "desc": "아다만티움 발톱으로 최대 네 번 연속 공격하고 입힌 피해의 45%만큼 체력을 회복한다.", "effect": "wolverine", "power": 148, "model": "wolverine", "color": "d29717", "light": "ffe797", "count": 4, "delay": 0.096, "ratio": 0.45},
+    {"name": "화이트위도우", "cost": 1, "origin": "특수요원", "role": "침투자", "hp": 610, "armor": 27, "ad": 55, "speed": 0.91, "range": 1, "mana": 65, "start": 22, "basic": "전술 사격", "skill": "전기 충격봉", "desc": "충격봉으로 적을 두 번 공격하고 잠시 기절시킨다.", "effect": "white-widow", "power": 103, "model": "white-widow", "color": "768da3", "light": "a5eaff", "stun": 0.9, "count": 2, "delay": 0.12},
+    {"name": "에인션트 원", "cost": 4, "origin": "신비", "role": "마법사", "hp": 790, "armor": 32, "ad": 62, "speed": 0.81, "range": 4, "mana": 100, "start": 43, "basic": "마력 부채", "skill": "거울 차원", "desc": "목표 주변 적들을 거울 차원에 가둬 피해를 주고 1.4초간 기절시킨다.", "effect": "ancient-one", "power": 265, "model": "ancient-one", "color": "b56d17", "light": "ffb235", "radius": 1, "stun": 1.4},
+    {"name": "헬라", "cost": 5, "origin": "우주종족", "role": "마법사", "hp": 938, "armor": 39, "ad": 77, "speed": 0.86, "range": 4, "mana": 110, "start": 42, "basic": "죽음의 칼날", "skill": "네크로소드 폭우", "desc": "체력 비율이 낮은 적 넷에게 검을 날려 잃은 체력의 15%만큼 추가 피해를 준다.", "effect": "hela", "power": 372, "model": "hela", "color": "126354", "light": "53ffd7", "count": 4, "ratio": 0.15, "delay": 0.065}
   ],
   "creep": {
     "name": "수정 게",
@@ -388,7 +393,9 @@ window.GAME_DB = {
     "loot": "라운드 보상",
     "equipHint": "아이템을 영웅에게 끌어 놓거나, 아이템을 선택한 뒤 영웅을 누르세요. 영웅 옆 장비를 누르면 해제됩니다.",
     "forgeHint": "가방에 있는 두 재료를 사용합니다. 완성 아이템은 재료의 능력치도 이어받습니다.",
-    "rareHint": "인피니티 스톤 6종은 조합할 수 없으며 특별 보상으로만 획득합니다. 지급 라운드",
+    "pickRelic": "유물 선택",
+    "chooseOne": "미보유 유물 중 하나를 선택하세요.",
+    "rareHint": "{relicRounds}라운드 승리 시 {relicChance}% 확률로 유물이 등장합니다. 미보유 유물 {relicOptions}종 중 하나를 선택할 수 있습니다. 유물은 조합할 수 없습니다.",
     "noHeroes": "상점에서 영웅을 먼저 영입하세요.",
     "energy": "에너지",
     "soulBonus": "영구 강화",
@@ -411,7 +418,7 @@ window.GAME_DB = {
       ],
       [
         "장비",
-        "가방의 아이템을 전장이나 대기석의 영웅에게 끌어 놓아 장착하거나 조합해 완성 아이템을 만드세요. 영웅당 서로 다른 장비 3개를 착용합니다. 판매하거나 합성할 때 남은 장비는 가방으로 돌아옵니다. 전투가 끝나면 재료를 받고 특별 라운드에서는 유물도 얻습니다."
+        "가방의 아이템을 전장이나 대기석의 영웅에게 끌어 놓아 장착하거나 조합해 완성 아이템을 만드세요. 영웅당 서로 다른 장비 3개를 착용합니다. 판매하거나 합성할 때 남은 장비는 가방으로 돌아옵니다. 전투 후 재료가 최대 하나 나옵니다. 일반전 {materialChance}%, 크립전 {creepMaterialChance}%입니다. {relicRounds}라운드는 승리 시 {relicChance}% 확률로 유물을 선택할 수 있습니다."
       ],
       [
         "단축키",

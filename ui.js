@@ -115,6 +115,7 @@ function renderBag(){
   $('craft').textContent=T.forge+' '+recipes.filter(k=>recipeLeft(state.bag,k)).length;
   for(const b of $('lineup').querySelectorAll('button:not(#report)'))b.disabled=!!fight;
 }
+const rewardText=text=>text.replace(/\{(\w+)\}/g,(_,k)=>Array.isArray(R[k])?R[k].join(' · '):R[k]);
 function armory(tab='inventory',key=state.bag[0],focus=-1){
   if(fight)return;
   const nav=['inventory','forge','relics'].map(k=>'<button data-tab="'+k+'" aria-pressed="'+(tab===k)+'">'+T[k]+'</button>').join('');
@@ -138,7 +139,7 @@ function armory(tab='inventory',key=state.bag[0],focus=-1){
       return '<section>'+itemSummary(k)+'<div class="ingredients">'+pair+'</div><button data-craft="'+k+'" '+(available?'':'disabled')+'>'+(available?T.craft:T.shortage)+'</button></section>';
     }).join('')+'</div>';
   }else{
-    body='<p>'+T.rareHint+' · '+R.relicRounds.join(' / ')+'</p>'+relics.map(itemSummary).join('');
+    body='<p>'+rewardText(T.rareHint)+'</p>'+relics.map(itemSummary).join('');
   }
   dialog('<h2>'+T.armory+'</h2><div class="equipment-tabs">'+nav+'</div>'+body);
   modal.classList.add('armory');
@@ -315,7 +316,7 @@ function render(){
   $('track').innerHTML=rounds.map((r,i)=>'<i class="'+(i===s.round?'current':i<s.round?s.history[i]?'won':'lost':r.creep?'monster':'')+'"></i>').join('');
   $('foe').innerHTML=icon(r.creep?'skull':'swords')+'<small>'+(r.creep?T.creep:T.match)+'</small>'+r.foe;
   $('team').innerHTML=icon('people')+T.team+' <strong>'+count(s)+' / '+s.level+'</strong>';
-  $('play').innerHTML=icon('swords')+(s.over?T.showResult:fight?T.fighting:T.fight);
+  $('play').innerHTML=icon('swords')+(s.pendingRelics?T.pickRelic:s.over?T.showResult:fight?T.fighting:T.fight);
   $('speed').hidden=!fight;$('speed').textContent='× '+R.speeds[speed];
   $('bench').innerHTML=s.slots.slice(half).map((p,i)=>'<button class="slot" data-slot="'+(half+i)+'" aria-label="'+(p?nameOf(p):T.bench)+'">'+(p?'<img draggable="false" src="'+portraits[p.id].src+'" alt=""><b>'+'★'.repeat(p.star)+'</b><span class="slot-gear">'+(p.gear??[]).map(itemIcon).join('')+'</span>':'')+'</button>').join('');
   $('level').innerHTML='<span>'+T.level+' '+s.level+'</span><small>'+(max?T.max:s.xp+' / '+R.levelXP[s.level]+' XP')+'</small>';
@@ -516,7 +517,7 @@ function dialog(content,book=false,forced=false){
   modal.scrollTop=0;
 }
 function guide(){
-  dialog('<h2>'+T.help+'</h2>'+T.guide.map(([k,v])=>'<em>'+k+'</em><p>'+v+'</p>').join('')+'<small>'+T.saved+'</small><div class="controls"><button id="reset">'+T.reset+'</button></div>');
+  dialog('<h2>'+T.help+'</h2>'+T.guide.map(([k,v])=>'<em>'+k+'</em><p>'+rewardText(v)+'</p>').join('')+'<small>'+T.saved+'</small><div class="controls"><button id="reset">'+T.reset+'</button></div>');
   $('reset').onclick=()=>{
     dialog('<p>'+T.confirm+'</p><div class="controls"><button id="cancel">'+T.cancel+'</button><button id="restart">'+T.reset+'</button></div>');
     $('cancel').onclick=()=>modal.close();$('restart').onclick=restart;
@@ -550,6 +551,18 @@ function book(){
 function restart(){
   modal.close();state=startGame();commit('upgrade');
 }
+function relicPicker(){
+  if(!state.pendingRelics)return;
+  dialog('<h2>'+T.pickRelic+'</h2><p>'+T.chooseOne+'</p><div class="relic-options">'+
+    state.pendingRelics.map(key=>'<button data-relic="'+key+'">'+itemSummary(key)+'</button>').join('')+'</div>');
+  for(const button of modal.querySelectorAll('[data-relic]')){
+    button.onclick=()=>{
+      const key=button.dataset.relic;
+      if(!claimRelic(state,key))return;
+      modal.close();commit('upgrade');toast(T.loot+' · '+items[key].name);
+    };
+  }
+}
 function results(result){
   const over=state.over;
   const retry=!over && !result?.won;
@@ -559,12 +572,19 @@ function results(result){
   dialog('<h2>'+headline+'</h2>'+(over?row('count',state.history.filter(Boolean).length+' / '+state.history.length):'')+
     (result?row('income',R.income)+row('interest',result.extra)+row('streak',result.bonus)+row('bonus',result.reward)+row('total',coin(result.income)):'')+
     (retry?'<p>'+T.retryNote+'</p>':'')+(result?.xp?row('xpReward','+'+result.xp):'')+
-    row('left',state.hp+(result?.loss?' (−'+result.loss+')':''))+rewards+rankPanel()+'<div class="controls"><button class="primary" id="next">'+(over?T.again:retry?T.retry:T.next)+'</button></div>',false,true);
+    row('left',state.hp+(result?.loss?' (−'+result.loss+')':''))+rewards+rankPanel()+'<div class="controls"><button class="primary" id="next">'+(state.pendingRelics?T.pickRelic:over?T.again:retry?T.retry:T.next)+'</button></div>',false,true);
   bindRanks();
-  $('next').onclick=over?restart:()=>modal.close();
-  modal.onclose=()=>{if(!modal.open)modal.innerHTML='';modal.onclose=null};
+  $('next').onclick=state.pendingRelics?relicPicker:over?restart:()=>modal.close();
+  modal.onclose=()=>{
+    modal.onclose=null;
+    if(modal.open)return;
+    const fromResult=!!$('next');
+    modal.innerHTML='';
+    if(fromResult && state.pendingRelics)relicPicker();
+  };
 }
 function play(){
+  if(state.pendingRelics)return relicPicker();
   if(state.over)return results(null);
   if(fight)return;
   if(!count(state))return toast(T.empty);
@@ -647,5 +667,5 @@ window.addEventListener('keydown',e=>{
   if(code===R.keys.sell && pointer)sellPiece(ownedAt(pointer));
 });
 window.addEventListener('resize',resize);
-resize();render();save();if(state.over)results(null);
+resize();render();save();if(state.pendingRelics)relicPicker();else if(state.over)results(null);
 requestAnimationFrame(frame);

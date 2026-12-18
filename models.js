@@ -185,7 +185,7 @@ const heroStage=(()=>{
     const cast=Math.sin(Math.PI*(f.casting||0)/R.castDelay);
     gl.uniform4f(pose,time*.003+f.id,walk,attack,cast);
     const crab=f.id===units.length;
-    const horns=f.u.model==='loki',wings=f.u.model==='falcon';
+    const horns=f.u.model==='loki'||f.u.model==='hela',wings=f.u.model==='falcon';
     const tall=f.u.model==='groot'||f.u.model==='wasp';
     const center=crab?6.55:horns?10.57:tall?9.49:9.12,scale=horns?.088:wings?.078:tall?.096:.1;
     gl.uniform4f(cam,yaw,crab?.33:tilt,center+(16.73-center)*Math.min(1,1.18*(1-1/zoom)),scale*zoom);

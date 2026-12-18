@@ -302,6 +302,7 @@ function signature(e,t){
       for(const pt of hex(0,0,r*1.63,r*1.88))streak([[0,0],pt],color,1.4);
       break;
     case 'thor':
+    case 'white-widow':
     case 'black-widow':{
       const from=skill==='thor'?[size*.42,-size*2]:[dx,dy];
       const pts=range(11).map(j=>[from[0]*j/10+(j%2?Math.sin(t*34+j)*size*.17:0),from[1]*j/10+Math.sin(j*6)*size*.05]);
@@ -350,6 +351,18 @@ function signature(e,t){
         const q=tau*j/9;
         streak([[0,size*.28],[r*.65*Math.cos(q+.21),size*.28+r*.34*Math.sin(q+.21)],[r*Math.cos(q),size*.28+r*.5*Math.sin(q)]],color,2);
       }
+      break;
+    case 'hela':
+      for(const j of [-1,0,1]){
+        c.save();c.translate(j*size*.17,-(1-travel)*size);
+        c.rotate(.32);
+        path(c,[[0,0],[-size*.046,-r],[0,-r*1.7],[size*.046,-r]],'#143f36',color,2);
+        c.restore();
+      }
+      break;
+    case 'ancient-one':
+      circleSigil(c,r,color,t*tau);
+      for(const j of [-1,1])path(c,hex(j*r*.6,0,r,r),color+'25',color,2);
       break;
     case 'doctor-strange':
       circleSigil(c,r,color,-t*tau);

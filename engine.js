@@ -44,16 +44,32 @@ function initBag(s){
   }
   return s;
 }
-function rewardItems(s){
+function unownedRelics(s){
+  const owned=new Set([...s.bag,...s.slots.flatMap(p=>p?.gear??[])]);
+  return relics.filter(k=>!owned.has(k));
+}
+function rewardItems(s,won){
   const number=s.round+1;
-  const loot=range(rounds[s.round].creep?R.lootCreep:R.lootPerRound).map(()=>pick(materials));
-  if(R.relicRounds.includes(number)){
-    const owned=new Set([...s.bag,...s.slots.flatMap(p=>p?.gear??[])]);
-    const pool=relics.filter(k=>!owned.has(k));
-    if(pool.length)loot.push(pick(pool));
-  }
+  const chance=rounds[s.round].creep?R.creepMaterialChance:R.materialChance;
+  const loot=Math.random()*100<chance?[pick(materials)]:[];
   s.bag.push(...loot);
+  if(won && R.relicRounds.includes(number) && !s.pendingRelics && !(s.relicRolls??=[]).includes(number)){
+    s.relicRolls.push(number);
+    if(Math.random()*100<R.relicChance){
+      const pool=unownedRelics(s),choices=[];
+      while(pool.length && choices.length<R.relicOptions){
+        choices.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+      }
+      if(choices.length)s.pendingRelics=choices;
+    }
+  }
   return loot;
+}
+function claimRelic(s,key){
+  if(!s.pendingRelics?.includes(key) || !unownedRelics(s).includes(key))return false;
+  s.bag.push(key);
+  delete s.pendingRelics;
+  return true;
 }
 function recipeLeft(bag,key){
   const recipe=items[key]?.recipe;
@@ -188,7 +204,7 @@ function settle(s,result){
     if(p)p.souls=(p.souls||0)+gain;
   }
   const cleared=s.over && won;
-  const loot=cleared?[]:rewardItems(s);
+  const loot=cleared?[]:rewardItems(s,won);
   const xp=!cleared && s.level<R.maxLevel?R.passiveXP:0;
   gainXP(s,xp);
   if(!s.over){
@@ -485,6 +501,7 @@ function battle(state, emit=()=>{}){
       case 'hawkeye':many(enemies.slice(0,u.count));break;
       case 'falcon':many(area(far));break;
       case 'star-lord':
+      case 'white-widow':
       case 'deadpool':
         for(let i=0;i<u.count && target.hp;i++)strike(target);
         if(u.ratio)heal(f,(f.max-f.hp)*u.ratio);
@@ -571,6 +588,10 @@ function battle(state, emit=()=>{}){
       case 'doctor-strange':
         friends.slice(0,targets).forEach(t=>heal(t,(t.max-t.hp)*u.ratio*spellPower));
         many(enemies.slice(0,targets));break;
+      case 'hela':
+        enemies.slice().sort(byHP).slice(0,targets).forEach(t=>strike(t,power+(t.max-t.hp)*u.ratio));
+        break;
+      case 'ancient-one':
       case 'burst':many(area(target));break;
       default:throw new Error(u.effect);
     }
