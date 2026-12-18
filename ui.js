@@ -62,7 +62,7 @@ function statGrid(p,f){
     if(boost(f))stats.amplify='+'+boost(f)+'%';
     if(critChance(f))stats.critical=critChance(f)+'%';
     if(f.bonus.power)stats.ability='+'+f.bonus.power+'%';
-    if(f.bonus.magic || f.gearFx.mind)stats.skillDamage='+'+((f.bonus.magic||0)+(f.gearFx.mind?.magic||0))+'%';
+    if(spellDamageBonus(f))stats.skillDamage='+'+spellDamageBonus(f)+'%';
   }
   return Object.entries(stats).map(([k,v])=>'<span><small>'+T[k]+'</small>'+v+'</span>').join('');
 }
@@ -315,7 +315,7 @@ function render(){
   $('track').innerHTML=rounds.map((r,i)=>'<i class="'+(i===s.round?'current':i<s.round?s.history[i]?'won':'lost':r.creep?'monster':'')+'"></i>').join('');
   $('foe').innerHTML=icon(r.creep?'skull':'swords')+'<small>'+(r.creep?T.creep:T.match)+'</small>'+r.foe;
   $('team').innerHTML=icon('people')+T.team+' <strong>'+count(s)+' / '+s.level+'</strong>';
-  $('play').innerHTML=icon('swords')+(fight?T.fighting:T.fight);
+  $('play').innerHTML=icon('swords')+(s.over?T.showResult:fight?T.fighting:T.fight);
   $('speed').hidden=!fight;$('speed').textContent='× '+R.speeds[speed];
   $('bench').innerHTML=s.slots.slice(half).map((p,i)=>'<button class="slot" data-slot="'+(half+i)+'" aria-label="'+(p?nameOf(p):T.bench)+'">'+(p?'<img draggable="false" src="'+portraits[p.id].src+'" alt=""><b>'+'★'.repeat(p.star)+'</b><span class="slot-gear">'+(p.gear??[]).map(itemIcon).join('')+'</span>':'')+'</button>').join('');
   $('level').innerHTML='<span>'+T.level+' '+s.level+'</span><small>'+(max?T.max:s.xp+' / '+R.levelXP[s.level]+' XP')+'</small>';
@@ -490,6 +490,22 @@ window.addEventListener('pointerup',e=>{
   if(active && dst>=0 && index!==dst)change(index,dst);
   else if(!active)press(index);
 });
+// A drag that starts inside the dialog must not dismiss it on release.
+function outsideDialog(e){
+  if(e.target!==modal)return false;
+  const r=modal.getBoundingClientRect();
+  return e.clientX<r.left || e.clientX>=r.right || e.clientY<r.top || e.clientY>=r.bottom;
+}
+let backdropDown=false;
+modal.addEventListener('pointerdown',e=>{backdropDown=e.button===0 && outsideDialog(e)});
+modal.addEventListener('click',e=>{
+  if(backdropDown && outsideDialog(e))modal.close();
+  backdropDown=false;
+});
+document.addEventListener('pointerdown',e=>{
+  if(modal.open || info.hidden || drag || e.button!==0 || info.contains(e.target))return;
+  if(e.target!==canvas && !e.target.closest('.slot,#report'))select(-1);
+},true);
 function dialog(content,book=false,forced=false){
   select(-1);
   modal.className=book?'book':'';
@@ -546,10 +562,11 @@ function results(result){
     row('left',state.hp+(result?.loss?' (−'+result.loss+')':''))+rewards+rankPanel()+'<div class="controls"><button class="primary" id="next">'+(over?T.again:retry?T.retry:T.next)+'</button></div>',false,true);
   bindRanks();
   $('next').onclick=over?restart:()=>modal.close();
-  modal.onclose=()=>{modal.innerHTML='';modal.onclose=null};
+  modal.onclose=()=>{if(!modal.open)modal.innerHTML='';modal.onclose=null};
 }
 function play(){
-  if(fight || state.over)return;
+  if(state.over)return results(null);
+  if(fight)return;
   if(!count(state))return toast(T.empty);
   cancelDrag();select(-1);tone('go');
   lastPanel=-Infinity;

@@ -26,6 +26,10 @@ const materials=itemKeys.filter(k=>items[k].stat);
 const recipes=itemKeys.filter(k=>items[k].recipe);
 const relics=itemKeys.filter(k=>items[k].relic);
 function initBag(s){
+  // Keep existing crafted equipment and its stats when loading older saves.
+  const migrate=key=>R.legacyGear[key]??key;
+  if(s.bag)s.bag=s.bag.map(migrate);
+  for(const p of [...(s.slots??[]),...(s.enemy??[])])if(p?.gear)p.gear=p.gear.map(migrate);
   // The creep portrait follows the last hero in every roster.
   const oldCreep=s.rosterSize??R.previousRosterSize;
   if(oldCreep!==units.length){
@@ -226,6 +230,7 @@ const boost=f=>(f.bonus.damage||0)+(f.bonus.ambush||0)+Math.min(f.kills,R.killCa
   +f.powerBonus+f.energy*items.rings.gain;
 const critChance=f=>Math.min(100,(f.bonus.crit||0)+(f.gearFx.target?Math.min(f.combo,items.target.cap)*items.target.gain:0));
 const propulsion=f=>f.gearFx.falcon?Math.min(items.falcon.cap,f.kills)*items.falcon.haste:0;
+const spellDamageBonus=f=>(f.bonus.magic||0)+(f.gearFx.amplifier?.magic||0)+(f.gearFx.mindStone?.magic||0);
 function attackSpeed(f){
   const haste=(f.bonus.haste||0)+Math.min(f.kills,R.killCap)*(f.bonus.hunter||0)+propulsion(f)
     +(f.overdrive?items.quantum.haste:0)+(f.gearFx.nano?items.nano.haste*(1-f.hp/f.max):0);
@@ -299,7 +304,7 @@ function battle(state, emit=()=>{}){
     const spell=kind==='spell',magic=spell || kind==='energy';
     const defense=magic?t.resistance:t.armor;
     const pierce=!magic && atk.blade?atk.blade.pierce:0;
-    const spellBonus=(f.bonus.magic||0)+(atk.mind?.magic||0);
+    const spellBonus=spellDamageBonus(f);
     const scale=factor(boost(source)+(spell?spellBonus:0));
     const reduction=t.small?factor(-def.pym.reduce):1;
     const damage=Math.round(raw*scale*reduction*R.armorBase/(R.armorBase+defense*(1-ignore)*factor(-pierce)));
@@ -348,7 +353,7 @@ function battle(state, emit=()=>{}){
       f.timers[k]+=eq[k].period;
       if(k==='reactor')charge(f,eq[k].gain);
       if(k==='shield')guard(f,eq[k].amount);
-      if(k==='cube')blast(f,eq[k]);
+      if(k==='pulse')blast(f,eq[k]);
       if(k==='power')f.powerBonus+=eq[k].gain;
     }
   }
