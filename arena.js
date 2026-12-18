@@ -168,7 +168,7 @@ function figureBox(f){
     x+=(centers[f.from].x-x)*t;
     y+=(centers[f.from].y-y)*t-Math.sin(t*Math.PI)*w*.11;
   }
-  const scale=1+(f.star-1)*.065;
+  const scale=(1+(f.star-1)*.065)*(f.u.visualScale??1);
   const h=w*(units[f.id]?1.18:1.04)*scale*(f.giant?f.u.scale:1)*(f.small?items.pym.scale:1);
   return {x,y,w,h};
 }
@@ -207,7 +207,7 @@ function drawFigure(f,now){
   const {x,y,w,h}=figureBox(f),sign=f.side?1:-1;
   const swing=Math.sin(Math.PI*(f.swing||0)/R.swingTime);
   const img=portraits[f.id];
-  const chosen=f===watching || (!f.side && selected===f.pos-half);
+  const chosen=f===watching || (!f.side && (selected===f.slot || drag?.key && drag.target===f.slot));
   ellipse(ctx,x,y,w*.34,w*.125,'#060b2099',chosen?'#ffde75':f.side?'#ff878c':'#7ce8f4',chosen?3:1);
   if(f.shield)glow(ctx,x,y-h*.3,w*.59,'#79d9ffdb');
   ctx.save();
@@ -271,6 +271,23 @@ function signature(e,t){
   c.save();c.translate(b.x,b.y-size*.33);
   c.lineCap='round';c.shadowColor=color;c.shadowBlur=8;
   switch(skill){
+    case 'daredevil':
+      c.translate(x,y);c.rotate(travel*tau);
+      streak([[-size*.23,0],[size*.23,0]],color,5);
+      streak([[-size*.15,0],[size*.15,0]],'#fff',1.5);break;
+    case 'wasp':
+    case 'quicksilver':
+      for(const j of [-1,0,1]){
+        const h=j*size*.072;
+        streak([[dx,dy+h],[dx*.52+h,dy*.52-h],[x,y+h]],color,2);
+      }
+      glow(c,x,y,r*.65,color);break;
+    case 'groot':
+      for(const j of [-1,1]){
+        streak([[j*r,size*.3],[j*r*.35,0],[j*r*.62,-r*.64],[0,-r]],color,4);
+        streak([[j*r*.35,0],[j*r*.81,-r*.11],[j*r,-r*.42]],color,2);
+      }
+      break;
     case 'captain-america':{
       c.translate(x,y-Math.sin(travel*Math.PI)*size*.37);
       c.rotate(t*tau);
@@ -314,11 +331,14 @@ function signature(e,t){
           path(c,[[u-3,v],[u+3,v],[u,v-side*size*.109]],'#fff1dd');
         }
       }break;
+    case 'gamora':
+    case 'drax':
+    case 'wolverine':
     case 'black-panther':
     case 'deadpool':
     case 'bucky':
-      c.rotate(skill==='deadpool' && index?1.1:-.85);
-      for(let i=0;i<(skill==='black-panther'?3:1);i++){
+      c.rotate((skill==='deadpool'||skill==='wolverine') && index%2?1.1:-.85);
+      for(let i=0;i<(skill==='black-panther'||skill==='wolverine'?3:skill==='drax'?2:1);i++){
         c.translate(0,size*.085);
         path(c,[[-r,0],[r*.02,-size*.067],[r*1.21,0],[0,size*.025]],'#fff',color,1.6);
       }
@@ -346,6 +366,7 @@ function signature(e,t){
       streak([[dx,dy],[x,y]],index?'#6fefff':'#ff8749',4);
       glow(c,x,y,size*.32,index?'#6fefff':'#ff8749');break;
     case 'hawkeye':
+    case 'rocket':
     case 'war-machine':
     case 'falcon':{
       const lift=skill==='hawkeye'?0:Math.sin(travel*Math.PI)*size*.89;

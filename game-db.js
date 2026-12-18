@@ -1,5 +1,6 @@
 window.GAME_DB = {
   "rules": {
+    "previousRosterSize": 21,
     "save": "astra-tactics-1",
     "gold": 6,
     "health": 50,
@@ -110,8 +111,6 @@ window.GAME_DB = {
       1,
       2
     ],
-    "botScale": 0.9,
-    "creepGrowth": 0.11,
     "colors": [
       "#ff8371",
       "#f4f6ff",
@@ -132,28 +131,31 @@ window.GAME_DB = {
       "upgrade": 880,
       "go": 196,
       "win": 740,
-      "lose": 147,
+      "retry": "재도전 준비",
+    "retryNote": "같은 상대에게 다시 도전합니다. 보상으로 팀을 정비하세요.",
+    "lose": 147,
       "select": 392,
       "spell": 659
     },
+    "keys": {"roll": "KeyD", "sell": "KeyF"},
     "drag": 7
   },
   "rounds": [
-    {"foe": "수정 벌판", "creep": 2},
-    {"foe": "잿빛 기사단", "team": [1, 1, 1]},
-    {"foe": "산호 원정대", "team": [1, 1, 2]},
-    {"foe": "여명의 파수대", "team": [1, 1, 2, 2]},
-    {"foe": "수정 동굴", "creep": 5},
-    {"foe": "푸른 장막", "team": [1, 2, 2, 3, 1], "elite": 1},
-    {"foe": "별빛 유랑단", "team": [1, 2, 2, 3, 3], "elite": 2},
-    {"foe": "하늘 감시자", "team": [1, 2, 2, 3, 3, 4], "elite": 2},
-    {"foe": "유리 협곡", "creep": 7},
-    {"foe": "태양의 사절", "team": [1, 2, 2, 3, 3, 4], "elite": 3},
-    {"foe": "흑요석 결사", "team": [2, 2, 3, 3, 3, 4, 4], "elite": 3},
-    {"foe": "새벽의 창", "team": [2, 2, 3, 3, 4, 4, 5], "elite": 4},
-    {"foe": "수정 둥지", "creep": 9},
-    {"foe": "월식 기사단", "team": [2, 2, 3, 3, 4, 4, 5, 5], "elite": 5},
-    {"foe": "천공의 왕좌", "team": [2, 3, 3, 4, 4, 5, 5, 5], "elite": 6}
+    {"foe": "수정 벌판", "scale": 1.23, "creep": true, "team": [{"model": "crystal-crab", "pos": 16, "star": 1}, {"model": "crystal-crab", "pos": 18, "star": 1}, {"model": "crystal-crab", "pos": 10, "star": 1}]},
+    {"foe": "잿빛 기사단", "scale": 0.98, "team": [{"model": "war-machine", "pos": 17, "star": 1, "gear": ["plate"]}, {"model": "falcon", "pos": 1, "star": 1}, {"model": "hawkeye", "pos": 5, "star": 1, "gear": ["drive"]}]},
+    {"foe": "산호 원정대", "scale": 1, "team": [{"model": "drax", "pos": 16, "star": 1, "gear": ["serum"]}, {"model": "gamora", "pos": 19, "star": 1}, {"model": "rocket", "pos": 1, "star": 1, "gear": ["plasma"]}]},
+    {"foe": "여명의 파수대", "scale": 1, "team": [{"model": "captain-america", "pos": 17, "star": 1, "gear": ["shield"]}, {"model": "bucky", "pos": 14, "star": 1}, {"model": "black-widow", "pos": 20, "star": 1, "gear": ["cell"]}, {"model": "hawkeye", "pos": 2, "star": 1, "gear": ["scope"]}]},
+    {"foe": "수정 동굴", "scale": 1.76, "creep": true, "team": [{"model": "crystal-crab", "pos": 14, "star": 1}, {"model": "crystal-crab", "pos": 16, "star": 1, "gear": ["plate"]}, {"model": "crystal-crab", "pos": 18, "star": 1}, {"model": "crystal-crab", "pos": 20, "star": 1}, {"model": "crystal-crab", "pos": 10, "star": 1, "gear": ["cube"]}]},
+    {"foe": "푸른 장막", "scale": 1, "team": [{"model": "deadpool", "pos": 16, "star": 2, "gear": ["symbiote"]}, {"model": "black-panther", "pos": 20, "star": 1}, {"model": "shang-chi", "pos": 18, "star": 1}, {"model": "daredevil", "pos": 14, "star": 1}, {"model": "wong", "pos": 3, "star": 1, "gear": ["reactor"]}]},
+    {"foe": "별빛 유랑단", "scale": 1, "team": [{"model": "war-machine", "pos": 17, "star": 2, "gear": ["shield"]}, {"model": "ant-man", "pos": 15, "star": 1}, {"model": "wasp", "pos": 19, "star": 1}, {"model": "falcon", "pos": 5, "star": 2, "gear": ["drive"]}, {"model": "vision", "pos": 0, "star": 1, "gear": ["mind"]}]},
+    {"foe": "하늘 감시자", "scale": 1.01, "team": [{"model": "groot", "pos": 17, "star": 1, "gear": ["ward"]}, {"model": "drax", "pos": 15, "star": 2}, {"model": "gamora", "pos": 18, "star": 1}, {"model": "rocket", "pos": 6, "star": 2, "gear": ["plasma"]}, {"model": "star-lord", "pos": 4, "star": 1}, {"model": "loki", "pos": 0, "star": 1, "gear": ["reactor"]}]},
+    {"foe": "유리 협곡", "scale": 2.32, "creep": true, "team": [{"model": "crystal-crab", "pos": 14, "star": 1}, {"model": "crystal-crab", "pos": 16, "star": 1, "gear": ["wakanda"]}, {"model": "crystal-crab", "pos": 18, "star": 1, "gear": ["wakanda"]}, {"model": "crystal-crab", "pos": 20, "star": 1}, {"model": "crystal-crab", "pos": 8, "star": 1}, {"model": "crystal-crab", "pos": 10, "star": 1, "gear": ["cube"]}, {"model": "crystal-crab", "pos": 12, "star": 1}]},
+    {"foe": "태양의 사절", "scale": 1.03, "team": [{"model": "captain-america", "pos": 16, "star": 2, "gear": ["shield"]}, {"model": "war-machine", "pos": 18, "star": 2}, {"model": "black-widow", "pos": 14, "star": 1}, {"model": "quicksilver", "pos": 20, "star": 1, "gear": ["rings"]}, {"model": "hawkeye", "pos": 0, "star": 2, "gear": ["blade"]}, {"model": "iron-man", "pos": 5, "star": 1, "gear": ["reactor"]}]},
+    {"foe": "흑요석 결사", "scale": 1.04, "team": [{"model": "hulk", "pos": 17, "star": 1, "gear": ["gamma"]}, {"model": "spider-man", "pos": 18, "star": 2}, {"model": "deadpool", "pos": 16, "star": 2, "gear": ["symbiote"]}, {"model": "black-panther", "pos": 14, "star": 1}, {"model": "wolverine", "pos": 20, "star": 1, "gear": ["arm"]}, {"model": "daredevil", "pos": 7, "star": 2}, {"model": "quicksilver", "pos": 13, "star": 1, "gear": ["cell"]}]},
+    {"foe": "새벽의 창", "scale": 1.055, "team": [{"model": "groot", "pos": 16, "star": 2, "gear": ["shield"]}, {"model": "venom", "pos": 18, "star": 2}, {"model": "shang-chi", "pos": 15, "star": 2}, {"model": "thor", "pos": 19, "star": 1, "gear": ["hammer"]}, {"model": "wong", "pos": 2, "star": 2}, {"model": "loki", "pos": 6, "star": 1, "gear": ["dark"]}, {"model": "scarlet-witch", "pos": 0, "star": 1, "gear": ["reactor", "mind"]}]},
+    {"foe": "수정 둥지", "scale": 2.82, "creep": true, "team": [{"model": "crystal-crab", "pos": 14, "star": 1}, {"model": "crystal-crab", "pos": 15, "star": 1, "gear": ["shield"]}, {"model": "crystal-crab", "pos": 17, "star": 1, "gear": ["wakanda"]}, {"model": "crystal-crab", "pos": 19, "star": 1, "gear": ["shield"]}, {"model": "crystal-crab", "pos": 20, "star": 1}, {"model": "crystal-crab", "pos": 7, "star": 1}, {"model": "crystal-crab", "pos": 9, "star": 1, "gear": ["cube"]}, {"model": "crystal-crab", "pos": 11, "star": 1, "gear": ["cube"]}, {"model": "crystal-crab", "pos": 13, "star": 1}]},
+    {"foe": "월식 기사단", "scale": 1.08, "team": [{"model": "captain-america", "pos": 15, "star": 2, "gear": ["ward"]}, {"model": "war-machine", "pos": 18, "star": 2, "gear": ["wakanda"]}, {"model": "ant-man", "pos": 14, "star": 2}, {"model": "wasp", "pos": 20, "star": 2}, {"model": "quicksilver", "pos": 7, "star": 1, "gear": ["rings"]}, {"model": "vision", "pos": 3, "star": 2, "gear": ["mind"]}, {"model": "iron-man", "pos": 6, "star": 1, "gear": ["reactor", "dark"]}, {"model": "hawkeye", "pos": 0, "star": 2, "gear": ["blade", "target"]}]},
+    {"foe": "천공의 왕좌", "scale": 1.12, "team": [{"model": "hulk", "pos": 17, "star": 2, "gear": ["gamma", "shield"]}, {"model": "groot", "pos": 15, "star": 2, "gear": ["wakanda"]}, {"model": "wolverine", "pos": 19, "star": 2, "gear": ["arm", "symbiote"]}, {"model": "thor", "pos": 20, "star": 2, "gear": ["hammer"]}, {"model": "spider-man", "pos": 14, "star": 2}, {"model": "loki", "pos": 0, "star": 2, "gear": ["dark"]}, {"model": "scarlet-witch", "pos": 4, "star": 2, "gear": ["reactor", "mind"]}, {"model": "doctor-strange", "pos": 6, "star": 1, "gear": ["ward", "cell"]}]}
   ],
   "items": {
     "shard": {"name": "아다만티움 파편", "stat": "ad", "value": 12, "glyph": "M5 18l2-11 9-5 3 9-7 11zM7 7l5 5 4-10m-4 10v10"},
@@ -220,14 +222,22 @@ window.GAME_DB = {
     {"name": "블랙팬서", "cost": 2, "origin": "초인", "role": "격투가", "hp": 685, "armor": 36, "ad": 70, "speed": 0.93, "range": 1, "mana": 72, "start": 36, "basic": "비브라늄 발톱", "skill": "검은 표범의 사냥", "desc": "체력 비율이 가장 낮고 접근 가능한 적에게 도약해 잃은 체력에 비례한 추가 피해를 준다.", "effect": "black-panther", "power": 228, "model": "black-panther", "color": "422675", "light": "c378ff", "ratio": 0.23},
     {"name": "앤트맨", "cost": 3, "origin": "첨단기술", "role": "침투자", "hp": 990, "armor": 48, "ad": 62, "speed": 0.73, "range": 1, "mana": 96, "start": 36, "basic": "핌 입자 펀치", "skill": "자이언트맨", "desc": "거대화하며 주변 1칸을 짓밟는다. 보호막을 얻고 4초간 기본 공격이 강화된다.", "effect": "ant-man", "power": 183, "model": "ant-man", "color": "9b3046", "light": "ff7b6e", "radius": 1, "shield": 320, "duration": 4, "multiplier": 1.7, "scale": 1.42},
     {"name": "베놈", "cost": 3, "origin": "우주종족", "role": "수호자", "hp": 920, "armor": 37, "ad": 76, "speed": 0.85, "range": 1, "mana": 78, "start": 24, "basic": "심비오트 발톱", "skill": "공생체 포식", "desc": "촉수로 붙든 적을 물어뜯어 실제로 입힌 피해의 70%만큼 회복한다.", "effect": "venom", "power": 374, "model": "venom", "color": "374564", "light": "dde9ff", "ratio": 0.7},
-    {"name": "스파이더맨", "cost": 3, "origin": "초인", "role": "침투자", "hp": 760, "armor": 34, "ad": 69, "speed": 0.94, "range": 1, "mana": 72, "start": 42, "basic": "거미 주먹", "skill": "웹 스네어", "desc": "가장 먼 적을 거미줄로 묶고 빈칸이 있으면 자기 옆으로 당긴다. 2초간 기절시킨다.", "effect": "spider-man", "power": 265, "model": "spider-man", "color": "b92438", "light": "f4fbff", "stun": 2},
+    {"name": "스파이더맨", "cost": 3, "origin": "초인", "role": "격투가", "hp": 760, "armor": 34, "ad": 69, "speed": 0.94, "range": 1, "mana": 72, "start": 42, "basic": "거미 주먹", "skill": "웹 스네어", "desc": "가장 먼 적을 거미줄로 묶고 빈칸이 있으면 자기 옆으로 당긴다. 2초간 기절시킨다.", "effect": "spider-man", "power": 265, "model": "spider-man", "color": "b92438", "light": "f4fbff", "stun": 2},
     {"name": "비전", "cost": 3, "origin": "첨단기술", "role": "사수", "hp": 655, "armor": 26, "ad": 58, "speed": 0.85, "range": 4, "mana": 84, "start": 36, "basic": "광자탄", "skill": "마인드 스톤 광선", "desc": "이마의 스톤으로 직선상의 모든 적을 관통하며 방어력의 절반을 무시한다.", "effect": "vision", "power": 307, "model": "vision", "color": "306d83", "light": "ffde5e", "width": 0.68, "ignore": 0.5},
     {"name": "아이언맨", "cost": 4, "origin": "첨단기술", "role": "사수", "hp": 750, "armor": 32, "ad": 86, "speed": 0.95, "range": 4, "mana": 84, "start": 36, "basic": "리펄서 블래스트", "skill": "유니빔", "desc": "아크 리액터에서 강력한 광선을 발사해 일직선상의 적을 관통한다. 첫 대상에게 추가 피해를 준다.", "effect": "iron-man", "power": 365, "model": "iron-man", "color": "bd202c", "light": "79f4ff", "width": 0.84, "bonus": 168},
     {"name": "헐크", "cost": 4, "origin": "초인", "role": "수호자", "hp": 1260, "armor": 59, "ad": 79, "speed": 0.7, "range": 1, "mana": 102, "start": 42, "basic": "감마 펀치", "skill": "헐크 스매시", "desc": "양 주먹으로 지면을 강타해 주변 1칸의 적을 1.5초간 기절시키고 적중한 수만큼 체력을 회복한다.", "effect": "hulk", "power": 255, "model": "hulk", "color": "427c42", "light": "adff69", "radius": 1, "stun": 1.5, "heal": 95},
     {"name": "로키", "cost": 4, "origin": "우주종족", "role": "마법사", "hp": 725, "armor": 27, "ad": 64, "speed": 0.86, "range": 4, "mana": 96, "start": 48, "basic": "치타우리 셉터", "skill": "기만의 환영", "desc": "셉터로 적을 공격한다. 빈칸에 기본 공격을 하는 분신 하나를 소환한다. 재시전하면 분신을 교체한다.", "effect": "loki", "power": 280, "model": "loki", "color": "17684e", "light": "68ffb6", "copyHP": 0.52, "copyAD": 0.66},
     {"name": "토르", "cost": 5, "origin": "우주종족", "role": "격투가", "hp": 1240, "armor": 52, "ad": 104, "speed": 0.91, "range": 1, "mana": 108, "start": 48, "basic": "스톰브레이커", "skill": "천둥의 신", "desc": "스톰브레이커에 번개를 불러 적 다섯에게 연쇄 낙뢰를 떨어뜨린다. 맞은 적은 잠시 기절한다.", "effect": "thor", "delay": 0.062, "power": 432, "model": "thor", "color": "275098", "light": "76eaff", "count": 5, "falloff": 0.88, "stun": 0.95},
     {"name": "스칼렛위치", "cost": 5, "origin": "신비", "role": "마법사", "hp": 820, "armor": 33, "ad": 73, "speed": 0.87, "range": 4, "mana": 108, "start": 48, "basic": "염동력 탄환", "skill": "혼돈 마법 · 헥스", "desc": "적이 가장 밀집한 곳에 헥스를 펼쳐 주변 1칸에 피해를 주고 현재 마나의 절반을 지운다.", "effect": "scarlet-witch", "power": 495, "model": "scarlet-witch", "color": "991532", "light": "ff365b", "radius": 1, "drain": 0.5},
-    {"name": "닥터스트레인지", "cost": 5, "origin": "신비", "role": "마법사", "hp": 850, "armor": 36, "ad": 70, "speed": 0.83, "range": 4, "mana": 108, "start": 54, "basic": "엘드리치 볼트", "skill": "아가모토의 눈", "desc": "시간을 되감아 체력 비율이 낮은 아군 셋의 잃은 체력 일부를 회복하고 가까운 적 셋의 시간을 1.8초간 멈춘다.", "effect": "doctor-strange", "power": 176, "model": "doctor-strange", "color": "245582", "light": "70ffa7", "count": 3, "ratio": 0.4, "stun": 1.8}
+    {"name": "닥터스트레인지", "cost": 5, "origin": "신비", "role": "마법사", "hp": 850, "armor": 36, "ad": 70, "speed": 0.83, "range": 4, "mana": 108, "start": 54, "basic": "엘드리치 볼트", "skill": "아가모토의 눈", "desc": "시간을 되감아 체력 비율이 낮은 아군 셋의 잃은 체력 일부를 회복하고 가까운 적 셋의 시간을 1.8초간 멈춘다.", "effect": "doctor-strange", "power": 176, "model": "doctor-strange", "color": "245582", "light": "70ffa7", "count": 3, "ratio": 0.4, "stun": 1.8},
+    {"name": "와스프", "cost": 2, "origin": "첨단기술", "role": "침투자", "hp": 650, "armor": 27, "ad": 57, "speed": 0.95, "range": 2, "mana": 72, "start": 32, "basic": "스팅어 사격", "skill": "축소 강습", "desc": "가장 먼 적에게 날아가 스팅어로 기절시키고 보호막을 얻는다.", "effect": "wasp", "power": 205, "model": "wasp", "color": "b78920", "light": "ffe174", "stun": 1.1, "shield": 112},
+    {"name": "로켓", "cost": 1, "origin": "우주종족", "role": "사수", "hp": 490, "armor": 18, "ad": 51, "speed": 0.86, "range": 4, "mana": 74, "start": 24, "basic": "펄스 소총", "skill": "과충전 로켓", "desc": "목표에게 로켓을 발사해 폭발 피해를 주고 주변 1칸의 적에게 절반의 피해를 준다.", "effect": "rocket", "power": 210, "model": "rocket", "color": "ae5724", "light": "57e3ff", "radius": 1, "ratio": 0.5, "visualScale": 0.76},
+    {"name": "데어데블", "cost": 1, "origin": "초인", "role": "침투자", "hp": 604, "armor": 30, "ad": 55, "speed": 0.88, "range": 1, "mana": 68, "start": 25, "basic": "곤봉 타격", "skill": "반향 투척", "desc": "곤봉을 적 둘 사이에 튕겨 피해를 주고 잠시 기절시킨다.", "effect": "daredevil", "power": 121, "model": "daredevil", "color": "922939", "light": "ff424b", "count": 2, "delay": 0.11, "stun": 0.65},
+    {"name": "가모라", "cost": 1, "origin": "우주종족", "role": "격투가", "hp": 670, "armor": 31, "ad": 58, "speed": 0.81, "range": 1, "mana": 68, "start": 21, "basic": "검격", "skill": "암살자의 검", "desc": "체력 비율이 가장 낮은 접근 가능한 적에게 도약해 잃은 체력의 12%만큼 추가 피해를 준다.", "effect": "gamora", "power": 151, "model": "gamora", "color": "43835d", "light": "bcff8a", "ratio": 0.12},
+    {"name": "드랙스", "cost": 2, "origin": "우주종족", "role": "수호자", "hp": 955, "armor": 46, "ad": 56, "speed": 0.72, "range": 1, "mana": 87, "start": 38, "basic": "쌍단검", "skill": "파괴자의 반격", "desc": "주변 1칸의 적을 베고 적중한 적 하나당 보호막을 얻는다.", "effect": "drax", "power": 158, "model": "drax", "color": "85453b", "light": "ff8558", "radius": 1, "shield": 105, "visualScale": 1.04},
+    {"name": "그루트", "cost": 3, "origin": "우주종족", "role": "수호자", "hp": 1070, "armor": 56, "ad": 56, "speed": 0.68, "range": 1, "mana": 100, "start": 44, "basic": "덩굴 채찍", "skill": "뿌리 감옥", "desc": "뿌리로 주변 1칸의 적을 기절시키고 자신과 주변 1칸의 아군에게 보호막을 씌운다.", "effect": "groot", "power": 159, "model": "groot", "color": "66752f", "light": "acff69", "radius": 1, "stun": 1.35, "shield": 176, "visualScale": 1.12},
+    {"name": "퀵실버", "cost": 3, "origin": "초인", "role": "침투자", "hp": 725, "armor": 31, "ad": 65, "speed": 1.02, "range": 1, "mana": 78, "start": 32, "basic": "초속 타격", "skill": "은빛 섬광", "desc": "최대 세 적을 잇달아 타격하고 마지막 적 옆 빈칸으로 이동한다.", "effect": "quicksilver", "power": 176, "model": "quicksilver", "color": "557398", "light": "98edff", "count": 3, "delay": 0.075},
+    {"name": "울버린", "cost": 4, "origin": "초인", "role": "격투가", "hp": 1030, "armor": 44, "ad": 81, "speed": 0.94, "range": 1, "mana": 84, "start": 36, "basic": "발톱 베기", "skill": "광전사의 발톱", "desc": "아다만티움 발톱으로 최대 네 번 연속 공격하고 입힌 피해의 45%만큼 체력을 회복한다.", "effect": "wolverine", "power": 148, "model": "wolverine", "color": "d29717", "light": "ffe797", "count": 4, "delay": 0.096, "ratio": 0.45}
   ],
   "creep": {
     "name": "수정 게",
@@ -270,7 +280,10 @@ window.GAME_DB = {
     "market": "영웅 상점",
     "gold": "골드",
     "reroll": "새로고침",
+    "rollTip": "상점 새로고침 (D)",
+    "benchTip": "영웅 위에서 F를 누르거나 상점에 끌어 놓으면 판매합니다.",
     "xp": "경험치 구매",
+    "xpReward": "획득 경험치",
     "level": "레벨",
     "max": "최고 레벨",
     "lock": "상점 잠금",
@@ -290,6 +303,8 @@ window.GAME_DB = {
     "again": "다시 도전",
     "next": "다음 라운드",
     "win": "라운드 승리",
+    "retry": "재도전 준비",
+    "retryNote": "같은 상대에게 다시 도전합니다. 보상으로 팀을 정비하세요.",
     "lose": "라운드 패배",
     "clear": "천공의 왕좌 정복",
     "end": "원정 종료",
@@ -368,7 +383,7 @@ window.GAME_DB = {
     "duplicate": "장착 중",
     "bagEmpty": "가방이 비었습니다.",
     "loot": "라운드 보상",
-    "equipHint": "가방에서 아이템을 선택한 뒤 장착할 영웅을 누르세요. 영웅 옆 장비를 누르면 해제됩니다.",
+    "equipHint": "아이템을 영웅에게 끌어 놓거나, 아이템을 선택한 뒤 영웅을 누르세요. 영웅 옆 장비를 누르면 해제됩니다.",
     "forgeHint": "가방에 있는 두 재료를 사용합니다. 완성 아이템은 재료의 능력치도 이어받습니다.",
     "rareHint": "특별 보상으로만 획득합니다. 지급 라운드",
     "noHeroes": "상점에서 영웅을 먼저 영입하세요.",
@@ -393,7 +408,11 @@ window.GAME_DB = {
       ],
       [
         "장비",
-        "가방의 재료를 바로 장착하거나 조합해 완성 아이템을 만드세요. 영웅당 서로 다른 장비 3개를 착용합니다. 판매하거나 합성할 때 남은 장비는 가방으로 돌아옵니다. 라운드가 끝나면 재료를 받고 특별 라운드에서는 유물도 얻습니다."
+        "가방의 아이템을 전장이나 대기석의 영웅에게 끌어 놓아 장착하거나 조합해 완성 아이템을 만드세요. 영웅당 서로 다른 장비 3개를 착용합니다. 판매하거나 합성할 때 남은 장비는 가방으로 돌아옵니다. 전투가 끝나면 재료를 받고 특별 라운드에서는 유물도 얻습니다."
+      ],
+      [
+        "단축키",
+        "준비 중 D로 상점을 새로고침합니다. 보유 영웅 위에 마우스를 올리고 F를 누르면 판매됩니다. 전투 중에는 대기석의 영웅만 판매할 수 있습니다."
       ],
       [
         "성장",
@@ -401,7 +420,7 @@ window.GAME_DB = {
       ],
       [
         "골드",
-        "라운드마다 기본 5골드와 정산 직전 보유한 10골드당 이자 1골드(최대 5)를 받습니다. 승리와 연승·연패에도 보너스가 있습니다. 자물쇠로 다음 한 라운드 동안 상점을 유지하세요."
+        "전투마다 기본 5골드와 정산 직전 보유한 10골드당 이자 1골드(최대 5)를 받습니다. 승리와 연승·연패에도 보너스가 있습니다. 자물쇠로 다음 한 라운드 동안 상점을 유지하세요."
       ],
       [
         "전투",
@@ -409,7 +428,7 @@ window.GAME_DB = {
       ],
       [
         "승리 조건",
-        "크립과 AI 부대를 상대로 15라운드가 끝날 때까지 살아남으세요. 패배하면 라운드와 남은 적 수에 따라 체력이 줄어듭니다. 각 전투 후 영웅의 체력과 최초 배치는 복구됩니다."
+        "15라운드를 모두 승리하세요. 패배하면 라운드와 남은 적 수에 따라 체력이 줄고, 체력이 남아 있으면 같은 적에게 재도전합니다. 패배해도 수입, 경험치와 아이템을 받습니다. 각 전투 후 영웅의 체력과 최초 배치는 복구됩니다."
       ]
     ]
   }

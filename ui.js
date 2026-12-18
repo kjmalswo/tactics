@@ -126,7 +126,7 @@ function armory(tab='inventory',key=state.bag[0],focus=-1){
       (key?'<div class="chosen-item">'+itemSummary(key)+'</div>':'')+
       '<div class="loadouts">'+(slots.map(i=>{
         const p=state.slots[i],gear=p.gear??[];
-        const block=gear.includes(key)?T.duplicate:gear.length>=R.gearSlots?T.gearFull:'';
+        const block=equipBlock(p,key);
         return '<div class="loadout '+(i===focus?'focus':'')+'"><button data-equip="'+i+'" '+(block||!key?'disabled':'')+'>'+
           portrait(p.id)+'<span>'+nameOf(p)+'<small>'+(i<half?T.deployed:T.bench)+' · '+gear.length+'/'+R.gearSlots+'</small></span><em>'+(block||(!key?'':T.equip))+'</em></button>'+
           '<div>'+range(R.gearSlots).map(j=>gear[j]?'<button class="takeoff" data-index="'+i+'" data-remove="'+gear[j]+'" aria-label="'+items[gear[j]].name+' '+T.unequip+'">'+itemIcon(gear[j])+'</button>':'<i></i>').join('')+'</div></div>';
@@ -241,11 +241,17 @@ function updatePanel(){
   if($('rankRound')?.value==='live')drawRanks();
 }
 function sellPiece(i){
-  if(fight || !state.slots[i])return;
+  if(state.over || (fight && i<half) || !state.slots[i])return;
   const piece=state.slots[i];
   sell(state,i);
   commit('buy');
   toast(unit(piece.id).name+' · '+T.soldUnit+' +'+price(piece)+' '+T.gold);
+}
+function benchPanel(i){
+  const p=state.slots[i];
+  if(!p)return;
+  openPanel(details(p)+'<button id="sell">'+T.sell+coin(price(p))+'</button>');
+  $('sell').onclick=()=>sellPiece(i);
 }
 function showTip(el,html){
   if(!matchMedia('(hover:hover)').matches || drag || fight || modal.open)return;
@@ -324,7 +330,7 @@ function render(){
   $('lock').innerHTML=icon(s.locked?'locked':'open')+(s.locked?T.unlock:T.lock);
   $('lock').classList.toggle('active',s.locked);
   $('shop').innerHTML=s.shop.map((id,i)=>card(id,i,id!=null && s.slots.filter(p=>p?.id===id && p.star===1).length===R.merge-1)).join('');
-  for(const el of document.querySelectorAll('footer button,.slot,#play,#helpBtn,#bookBtn'))el.disabled=!!fight || (el.id==='xpBtn' && max);
+  for(const el of document.querySelectorAll('footer button,#play,#helpBtn,#bookBtn'))el.disabled=!!fight || (el.id==='xpBtn' && max);
   document.querySelectorAll('#shop .card').forEach(el=>{
     el.onclick=()=>shopClick(+el.dataset.index);
     el.onpointerenter=()=>showTip(el,details({id:+el.dataset.id,star:1}));
@@ -333,13 +339,13 @@ function render(){
   document.querySelectorAll('.slot').forEach(el=>{
     const i=+el.dataset.slot;
     el.onpointerdown=e=>down(e,i);
-    el.onclick=e=>{if(!e.detail && !fight)press(i)};
+    el.onclick=e=>{if(!e.detail)fight?benchPanel(i):press(i)};
     el.onpointerenter=()=>{if(state.slots[i] && selected<0)showTip(el,details(state.slots[i]))};
     el.onpointerleave=hideTip;
   });
 }
 function down(e,index){
-  if(fight || !e.isPrimary || e.button!==0)return;
+  if(drag || !e.isPrimary || e.button!==0 || (fight && (index<half || !state.slots[index])))return;
   hideTip();
   if(index<0){select(-1);return}
   e.preventDefault();
@@ -369,7 +375,7 @@ document.addEventListener('contextmenu',e=>{
   const slot=e.target.closest('.slot');
   if(slot){
     const i=+slot.dataset.slot;
-    if(state.slots[i])fight?openPanel(details(state.slots[i])):select(i);
+    if(state.slots[i])fight?benchPanel(i):select(i);
     return;
   }
   if(e.target!==canvas)return;
@@ -384,10 +390,75 @@ function overShop(e){
   const rect=$('shop').getBoundingClientRect();
   return e.clientX>=rect.left && e.clientX<rect.right && e.clientY>=rect.top && e.clientY<rect.bottom;
 }
+let pointer=null;
+function ownedAt(e){
+  const el=document.elementFromPoint(e.clientX,e.clientY);
+  if(modal.open){
+    const button=el?.closest('.loadout')?.querySelector('[data-equip]');
+    return button?+button.dataset.equip:-1;
+  }
+  const slot=el?.closest('.slot');
+  if(slot)return +slot.dataset.slot;
+  if(el!==canvas || fight)return -1;
+  const f=figureAt(preview,e.clientX,e.clientY);
+  return f && !f.side?f.slot:-1;
+}
+document.addEventListener('pointerdown',e=>{
+  const source=e.target.closest('.bag-cell[data-item]');
+  if(!source || fight || drag || !e.isPrimary || e.button!==0)return;
+  hideTip();
+  source.setPointerCapture?.(e.pointerId);
+  drag={source,key:source.dataset.item,x:e.clientX,y:e.clientY,id:e.pointerId,active:false};
+});
+function dragGear(e){
+  if(!drag.active){
+    drag.active=true;
+    if(!modal.open)select(-1);
+    const ghost=document.createElement('div');
+    ghost.className='gear-ghost';
+    ghost.innerHTML=itemIcon(drag.key)+'<span></span>';
+    (modal.open?modal:document.body).append(ghost);
+    drag.ghost=ghost;
+  }
+  const {ghost,key}=drag;
+  const target=ownedAt(e),p=state.slots[target];
+  ghost.style.left=Math.max(75,Math.min(innerWidth-75,e.clientX))+'px';
+  ghost.style.top=Math.max(78,e.clientY)+'px';
+  if(drag.target===target)return;
+  drag.target=target;
+  drag.row?.removeAttribute('data-drop');
+  const block=p?equipBlock(p,key):'';
+  ghost.lastElementChild.textContent=p?nameOf(p)+' · '+(block||T.equip):items[key].name;
+  ghost.classList.toggle('invalid',!!block);
+  drag.row=p ? (modal.open?modal.querySelector('[data-equip="'+target+'"]')?.closest('.loadout'):
+    document.querySelector('.slot[data-slot="'+target+'"]')):null;
+  if(drag.row)drag.row.dataset.drop=block?'blocked':'ready';
+}
+function equipBlock(p,key){
+  const gear=p.gear??[];
+  return gear.includes(key)?T.duplicate:gear.length>=R.gearSlots?T.gearFull:'';
+}
+function dropGear(e){
+  const {source,key,active}=drag;
+  const dst=active?ownedAt(e):-1;
+  cancelDrag();
+  if(!active)return;
+  // Pointer capture sends the synthetic click back to the source, even on a miss.
+  const suppress=event=>{if(event.detail)event.stopImmediatePropagation()};
+  source.addEventListener('click',suppress,true);
+  setTimeout(()=>source.removeEventListener('click',suppress,true),0);
+  if(fight || !equip(state,dst,key))return;
+  commit();
+  if(modal.open)armory('inventory',state.bag[0],dst);
+  else toast(nameOf(state.slots[dst])+' · '+items[key].name+' '+T.equip);
+}
 window.addEventListener('pointermove',e=>{
+  if(e.pointerType!=='touch')pointer={clientX:e.clientX,clientY:e.clientY};
   hover=e.target===canvas?hit(e.clientX,e.clientY):-1;
-  if(!drag || drag.id!==e.pointerId || !state.slots[drag.index])return;
+  if(!drag || drag.id!==e.pointerId)return;
   if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<R.drag && !drag.active)return;
+  if(drag.key)return dragGear(e);
+  if(!state.slots[drag.index])return;
   if(!drag.active){
     drag.active=true;
     select(-1);
@@ -399,17 +470,23 @@ window.addEventListener('pointermove',e=>{
   g.style.left=e.clientX+'px';g.style.top=e.clientY+'px';
 });
 function cancelDrag(){
+  drag?.ghost?.remove();
+  drag?.row?.removeAttribute('data-drop');
   drag=null;$('ghost').hidden=true;
   delete $('shop').dataset.sell;
   $('shop').classList.remove('selling');
 }
 window.addEventListener('pointercancel',cancelDrag);
-window.addEventListener('blur',cancelDrag);
+window.addEventListener('blur',()=>{pointer=null;cancelDrag()});
+document.addEventListener('pointerleave',()=>{pointer=null});
+modal.addEventListener('close',cancelDrag);
 window.addEventListener('pointerup',e=>{
   if(!drag || drag.id!==e.pointerId)return;
+  if(drag.key)return dropGear(e);
   const {index,active}=drag,selling=active && overShop(e),dst=selling?-1:destination(e);
   cancelDrag();
   if(selling)return sellPiece(index);
+  if(fight){if(!active)benchPanel(index);return}
   if(active && dst>=0 && index!==dst)change(index,dst);
   else if(!active)press(index);
 });
@@ -459,12 +536,14 @@ function restart(){
 }
 function results(result){
   const over=state.over;
+  const retry=!over && !result?.won;
   const rewards=result?.loot?.length?'<div class="loot"><b>'+T.loot+'</b>'+result.loot.map(k=>'<span>'+itemIcon(k)+items[k].name+'</span>').join('')+'</div>':'';
   const row=(k,v)=>'<div class="topline"><span>'+T[k]+'</span><em>'+v+'</em></div>';
   const headline=over?(state.hp?T.clear:T.end):result.won?T.win:T.lose;
   dialog('<h2>'+headline+'</h2>'+(over?row('count',state.history.filter(Boolean).length+' / '+state.history.length):'')+
     (result?row('income',R.income)+row('interest',result.extra)+row('streak',result.bonus)+row('bonus',result.reward)+row('total',coin(result.income)):'')+
-    row('left',state.hp+(result?.loss?' (−'+result.loss+')':''))+rewards+rankPanel()+'<div class="controls"><button class="primary" id="next">'+(over?T.again:T.next)+'</button></div>',false,true);
+    (retry?'<p>'+T.retryNote+'</p>':'')+(result?.xp?row('xpReward','+'+result.xp):'')+
+    row('left',state.hp+(result?.loss?' (−'+result.loss+')':''))+rewards+rankPanel()+'<div class="controls"><button class="primary" id="next">'+(over?T.again:retry?T.retry:T.next)+'</button></div>',false,true);
   bindRanks();
   $('next').onclick=over?restart:()=>modal.close();
   modal.onclose=()=>{modal.innerHTML='';modal.onclose=null};
@@ -480,6 +559,7 @@ function play(){
 function endBattle(result){
   finished=true;
   setTimeout(()=>{
+    cancelDrag();
     const receipt=settle(state,result);
     fight=null;effects=[];commit(receipt.won?'win':'lose');results(receipt);
   },R.resultDelay);
@@ -535,7 +615,20 @@ $('xpBtn').onclick=()=>{
   if(state.gold<R.xpCost)return toast(T.poor);
   state.gold-=R.xpCost;gainXP(state,R.xpPack);commit('upgrade');
 };
-window.addEventListener('keydown',e=>{if(e.key==='Escape' && !modal.open)select(-1)});
+$('roll').title=T.rollTip;
+$('bench').title=T.benchTip;
+window.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    if(drag){e.preventDefault();cancelDrag()}
+    else if(!modal.open)select(-1);
+    return;
+  }
+  if(drag || state.over || modal.open || e.repeat || e.altKey || e.ctrlKey || e.metaKey ||
+     e.target.isContentEditable || e.target.closest?.('input,textarea,select'))return;
+  const code=e.code || ('Key'+e.key.toUpperCase());
+  if(code===R.keys.roll && !fight)$('roll').click();
+  if(code===R.keys.sell && pointer)sellPiece(ownedAt(pointer));
+});
 window.addEventListener('resize',resize);
 resize();render();save();if(state.over)results(null);
 requestAnimationFrame(frame);

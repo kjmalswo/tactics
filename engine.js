@@ -16,25 +16,24 @@ function refresh(state) {
   });
 }
 function enemy(state) {
-  const spec = rounds[state.round];
-  const team = spec.team ?? Array(spec.creep).fill(0);
-  const used = new Set();
-  const positions = range(half);
-  state.enemy = team.map((cost,i)=>{
-    const pool = roster(cost);
-    const id = pick(pool.filter(j=>!used.has(j))) ?? pick(pool) ?? units.length;
-    used.add(id);
-    const front = unit(id).range === 1;
-    const score = j => (front ? -1 : 1)*Math.floor(j/R.columns)*R.columns+Math.abs(j%R.columns-Math.floor(R.columns/2));
-    positions.sort((a,b)=>score(a)-score(b));
-    return {id,star:i<spec.elite?2:1,pos:positions.shift()};
-  });
+  state.enemy=rounds[state.round].team.map(({model,pos,star,gear=[]})=>({
+    id:model===DB.creep.model?units.length:units.findIndex(u=>u.model===model),
+    pos,star,gear:[...gear]
+  }));
 }
 const items=DB.items,itemKeys=Object.keys(items);
 const materials=itemKeys.filter(k=>items[k].stat);
 const recipes=itemKeys.filter(k=>items[k].recipe);
 const relics=itemKeys.filter(k=>items[k].relic);
 function initBag(s){
+  // The creep portrait follows the last hero in every roster.
+  const oldCreep=s.rosterSize??R.previousRosterSize;
+  if(oldCreep!==units.length){
+    for(const p of [...(s.enemy??[]),...(s.reports??[]).flat()]){
+      if(p?.id===oldCreep)p.id=units.length;
+    }
+  }
+  s.rosterSize=units.length;
   if(!s.bag){
     const pair=items[pick(recipes)].recipe;
     s.bag=[...pair,pick(materials.filter(k=>!pair.includes(k)))];
@@ -99,7 +98,7 @@ function loadout(p){
   return {stats,gear};
 }
 function startGame(){
-  const state = {level:R.level,gold:R.gold,xp:0,hp:R.health,streak:0,round:0,locked:false,
+  const state = {rosterSize:units.length,level:R.level,gold:R.gold,xp:0,hp:R.health,streak:0,round:0,locked:false,
     slots:Array(half+R.bench).fill(null),over:false,history:[]};
   state.slots[Math.floor(R.columns/2)]={id:pick(roster(R.startCost)),star:1};
   refresh(state);
@@ -178,21 +177,22 @@ function settle(s,result){
   const loss=won?0:R.lossBase+Math.floor(s.round/R.lossStep)+result.left;
   s.gold+=income;
   s.hp=Math.max(0,s.hp-loss);
-  s.history.push(won);
-  s.over=!s.hp || s.round===rounds.length-1;
+  s.history[s.round]=won;
+  s.over=!s.hp || (won && s.round===rounds.length-1);
   for(const {slot,gain} of result.souls??[]){
     const p=s.slots[slot];
     if(p)p.souls=(p.souls||0)+gain;
   }
-  const loot=s.over?[]:rewardItems(s);
+  const cleared=s.over && won;
+  const loot=cleared?[]:rewardItems(s);
+  const xp=!cleared && s.level<R.maxLevel?R.passiveXP:0;
+  gainXP(s,xp);
   if(!s.over){
-    s.round++;
-    gainXP(s,R.passiveXP);
+    if(won){s.round++;enemy(s)}
     if(!s.locked)refresh(s);
     s.locked=false;
-    enemy(s);
   }
-  return {won,income,extra,bonus,reward,loss,loot};
+  return {won,income,extra,bonus,reward,loss,loot,xp};
 }
 // Odd-row offset board. Distances and paths use cube coordinates.
 const coords=range(field).map(i=>{
@@ -249,7 +249,7 @@ function fighter(piece,pos,side,scale,team={}){
 function battle(state, emit=()=>{}){
   const deployed=state.slots.slice(0,half);
   const teams=[lineup(deployed),lineup(state.enemy)];
-  const fighters=state.enemy.map(p=>fighter(p,p.pos,1,p.id===units.length?1+state.round*R.creepGrowth:R.botScale,teams[1]));
+  const fighters=state.enemy.map(p=>fighter(p,p.pos,1,rounds[state.round].scale,teams[1]));
   deployed.forEach((p,i)=>{if(p)fighters.push(fighter(p,i+half,0,1,teams[0]))});
   let time=0;
   const live=()=>fighters.filter(f=>f.hp>0 && (!f.clone || f.owner.hp>0));
@@ -452,6 +452,27 @@ function battle(state, emit=()=>{}){
     f.mp=0; f.wait=R.castDelay; f.casting=R.castDelay;
     emit('cast',f,f,u.skill);
     switch(u.effect){
+      case 'wasp':{
+        const spot=vacant(far.pos)[0];
+        if(spot!=null)relocate(f,spot,R.castDelay);
+        strike(far);guard(f,u.shield*f.growth*spellPower);break;
+      }
+      case 'rocket':
+        area(target).forEach(t=>strike(t,t===target?power:power*u.ratio));break;
+      case 'drax':{
+        const group=area(f);
+        many(group);guard(f,group.length*u.shield*f.growth*spellPower);break;
+      }
+      case 'groot':
+        many(area(f));
+        around(friends,f,u.radius+reach).forEach(t=>guard(t,u.shield*f.growth*spellPower));
+        break;
+      case 'wolverine':
+        for(let i=0;i<u.count && target.hp && f.hp;i++){
+          const damage=strike(target);
+          if(f.hp)heal(f,damage*u.ratio);
+        }
+        break;
       case 'war-machine':
         guard(f,u.shield*f.growth*spellPower);
         many(area(target));break;
@@ -474,6 +495,8 @@ function battle(state, emit=()=>{}){
         }
         break;
       }
+      case 'daredevil':
+      case 'quicksilver':
       case 'captain-america':
       case 'thor':{
         let last=f;
@@ -484,9 +507,14 @@ function battle(state, emit=()=>{}){
           strike(next,power*(u.falloff??1)**i,last);
           last=next;
         }
+        if(u.effect==='quicksilver'){
+          const spot=vacant(last.pos)[0];
+          if(spot!=null)relocate(f,spot,R.castDelay);
+        }
         if(u.shield){emit('spell',last,f,u,f);guard(f,u.shield*f.growth*spellPower)}
         break;
       }
+      case 'gamora':
       case 'black-panther':{
         const mark=enemies.slice().sort(byHP).find(t=>dist(t.pos,f.pos)===1 || vacant(t.pos).length);
         if(dist(mark.pos,f.pos)>1)relocate(f,vacant(mark.pos)[0],R.castDelay);

@@ -37,8 +37,8 @@ for idx,u in enumerate(db['units']+[db['creep']]):
     slug=u['model']
     if slugs and slug not in slugs:continue
     b.ops.import_scene.gltf(filepath=os.path.abspath('models/'+slug+'.glb'))
-    s.camera.data.ortho_scale=22.5 if slug=="loki" else 25 if slug=="falcon" else 19.65
-    aim(s.camera,(0,0,10.55 if slug=="loki" else 9.11))
+    s.camera.data.ortho_scale=22.5 if slug=="loki" else 25 if slug=="falcon" else 20.8 if slug in ["groot","wasp"] else 19.65
+    aim(s.camera,(0,0,10.55 if slug=="loki" else 9.49 if slug in ["groot","wasp"] else 9.11))
     if u is db['creep']:
         s.camera.location=(-7,-47,24)
         aim(s.camera,(0,0,6.55))

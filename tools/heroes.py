@@ -35,7 +35,15 @@ palette={
  'loki':('212532','1a1b20',ink,'eab290','1d1520'),
  'thor':('252836',ink,ink,'da966d','704329'),
  'scarlet-witch':('8b182b','181628','431426','f0af8f','803317'),
- 'doctor-strange':('1a385a','131e31',ink,'da9d79','27191a')
+ 'doctor-strange':('1a385a','131e31',ink,'da9d79','27191a'),
+ 'wasp':('121828','121624','10101b','111626',black),
+ 'rocket':('e87715','d56a12','372b25','77513a','b39170'),
+ 'daredevil':('901127','261821','43101d','d49572','751126'),
+ 'gamora':('1d2232','191722','17131c','78ae42','201526'),
+ 'drax':('95a099','15202e','161821','95a099','95a099'),
+ 'groot':('785438','785438','785438','785438','765238'),
+ 'quicksilver':('748393','18191d','484f58','d69d79','c6bbaa'),
+ 'wolverine':('ffc116','edab0c','123160','c6865e','362628')
 }
 def clamp(a):return np.clip(a,0,1)
 def ease(a):
@@ -106,6 +114,11 @@ def ribbon(m,pts,widths,t=.03):
     fabric(m,grid,t)
 def handtargets(i):
     # Elbow and grip guide vectors, with lengths preserved by the rig.
+    if hero=='wasp':return ((1.93,.05,-1.3),(1.65,1.38,-.47)) if i<0 else ((1.34,-.4,-1.99),(1.33,1.55,-1.4))
+    if hero=='quicksilver':return ((.67,1.82,-1.7),(-1.37,1.56,1.8)) if i<0 else ((.84,-1.76,-1.92),(.23,1.67,-1.97))
+    if hero in ['drax','wolverine','groot']:return (1.03,-.14,-2.4),(.63,1.13,-2.27)
+    if hero=='gamora' and i<0:return (.79,0,-2.5),(1.02,1.17,-1.86)
+    if hero=='daredevil' and i>0:return (.98,-.25,-2.39),(-.09,2.12,-1.78)
     if brute:return (1.5,.05,-2.5),(.45,1.4,-2.5)
     if hero=='star-lord' and i>0:return (1.91,.317,-1.362),(.83,2.452,.24)
     if hero=='thor' and i<0:return (.41,.4,-2.5),(-.25,2.6,-.72)
@@ -124,11 +137,14 @@ def anatomy():
     age={'thor':.18,'doctor-strange':.35,'hawkeye':.25,'star-lord':.13,'wong':.18,'bucky':.09}.get(hero,0)
     morph+=age*(targets[1]-targets[0])
     strength=.55 if female else (1.52 if brute else .76 if hero in ['spider-man','loki','doctor-strange'] else 1.04)
+    if hero in ['drax','wolverine','groot']:strength=1.41
+    if hero=='quicksilver':strength=.84
     v=(base+morph+strength*targets[6 if female else 5])[:,[0,2,1]].astype(float)
     v[:,2]-=v[:-9,2].min();v*=18/v[:-9,2].max()
     x,y,z=v.T.copy()
     # Shoulder girdle and chest proportions transition smoothly into the neck.
     width=1.02 if female else (1.43 if brute else 1.16 if armor or hero=='thor' else 1.09)
+    if hero in ['drax','wolverine','groot']:width=1.21
     height=ease((z-9)/4)*(1-ease((z-14.6)/1.1))
     v[:,0]*=1+height*(width-1)
     v[:,1]*=1+height*(.42 if brute else .08 if not female else .03)
@@ -146,6 +162,15 @@ def anatomy():
     # Subtle contrapposto. Stagger the feet without narrowing the stance.
     v[:,1]+=np.sign(x)*ease((8.2-z)/5)*(.75 if hero in ['hawkeye','spider-man','black-panther'] else .36)
     v[:,0]+=np.sign(x)*ease((8.2-z)/5)*(.81 if hero in ['hawkeye','spider-man','black-panther'] else .23 if not female else -.03)
+    if hero=='quicksilver':
+        v[:,1]-=np.sign(x)*ease((9-z)/7)*2.32
+        v[:,0]-=np.sign(x)*ease((8-z)/4)*.49
+        v[:,1]+=ease((z-10)/7)*.027
+    if hero=='groot':
+        v[:,0]*=1+.105*ease((15-z)/2)
+        v[:,2]+=ease((z-16.9)/1.1)*.49
+        bark=.047*np.sin(13*x+4*y+np.sin(3*z))+.03*np.sin(23*x+3*y-z)
+        v[:,1]+=bark*(1-ease((z-15)/1.6))
     if masked:
         shrink=ease((z-15.18)/.52)
         v[:,0]*=1-.19*shrink
@@ -170,7 +195,7 @@ def anatomy():
         posed=upper*(1-mix)+lower*mix
         fore=unit(w-e)
         hand=(rest-wr)@unit(wr-el)
-        grip=hero not in ['vision','scarlet-witch','doctor-strange','black-panther','spider-man','venom','iron-man']
+        grip=hero not in ['vision','scarlet-witch','doctor-strange','black-panther','spider-man','venom','iron-man','groot','quicksilver','wasp']
         if grip:
             short=w+(posed-w)*(.41 if not brute else .46)
             posed+=(short-posed)*ease((hand+.01)/.4)[:,None]
@@ -255,7 +280,39 @@ def finish(path):
                     paint(beard,hc)
             if hero=='captain-america':paint(z>17.11,blue)
         if hero=='star-lord':paint((u<.56+.13*(z-10.4))&(y>.72)&(z>10.23)&(z<14.81),'c3babb')
+        if hero=='gamora':
+            paint(arm&(z>10.75),face)
+            paint((z>14.11+u*.77)&(z<15.32)&(y>.36),face)
+            paint((z>16.116)&(z<16.214)&(u<.24)&(y>1.48),'48512b')
+        if hero=='daredevil':
+            paint((arm&(z<11.89))|((z>10.2)&(z<12.78+.38*u)&~arm),ink)
+            paint(legs&(u>1.36)&(z>4.14),main)
+            paint((z>16.59)|(arm&(z<9.72)),main)
+        if hero=='wolverine':
+            paint((arm&(z<11.88))|(legs&(z>5.45)&(u>1.46+.16*np.sin(3*z))),boot)
+            paint((z>16.61)|(z>15.56)&(u>.49)&(z>16.31-.57*u),black)
+            rgb[(z>15.56)&(z<16.38)&(y>1.12)]*=.86
+        if hero=='wasp':paint(legs&(u>1.54+.19*np.sin(z*1.7))&(z>4.12),blue)
+        if hero=='quicksilver':
+            paint(arm&(z<13.33),'172845')
+            paint(arm&(z<10.41),'8897ae')
+            paint(legs&(z>1.04),pants)
+            paint(arm&(y>2.61),face)
+            rgb[(z>10.15)&(z<15.05)]*=(.943+.052*np.sin(z*51))[(z>10.15)&(z<15.05),None]
+            paint((z>15.59)&(z<16+.98*u*u)&(y>1.05)&(z<16.5),'754e3b')
+        if hero=='drax':
+            paint(~legs,face)
+            a=np.hypot(u-1.19,(z-13.5)*1.26)+.09*np.sin(8*z+u*3)
+            swirl=np.sin(17*a+3*np.arctan2(z-13.5,u-1.19)+2*np.sin(6*y))
+            paint(((swirl>.1)&(np.cos(a*7+z)>.02)|(np.sin(u*5+z*2+y*4)>.79))&(z<15.22)&(z>10.26)&(u>.27),'994533')
+            paint((z>16.48)&(z<17.64)&(y>.93)&(abs(u-.36-.13*(z-16.83))<.234-.29*abs(z-16.84)),'914532')
+        if hero=='groot':
+            grain=np.sin(23*x+8*y+2*np.sin(2*z)+np.sin(x*8+z*4))
+            paint(slice(None),main)
+            paint((np.sin(x*5+y*2+z*3)+np.sin(y*8+z*5)+.37*grain)>1.48,'58732c')
+            rgb*=(.89+.18*grain+.086*np.sin(59*x+y*53+z*19))[:,None]
         return np.round((rgb/255)**2.2*65535).astype('<u2')
+    if hero=='rocket':return sum(n['extras']['sculta']['tris'] for n in scene['nodes'])
     mesh=next(m for m in scene['meshes'] if m['name']=='figure')
     for p in mesh['primitives']:
         pts=values(p['attributes']['POSITION'])
@@ -314,7 +371,7 @@ def lock(m,points,radii,n=10):
     assets[key]+=''.join('v %.6f %.6f %.6f\n'%pt(v) for v in verts)+''.join('f '+' '.join(str(i+1+start) for i in f)+'\n' for f in polys)
 def hairdo():
     rng=np.random.default_rng(list(palette).index(hero))
-    long=hero in ['bucky','scarlet-witch','loki']
+    long=hero in ['bucky','scarlet-witch','loki','gamora']
     short=hero in ['falcon','wong']
     height=-.037 if short else .087 if not long else .019
     cy=.52 if not brute else 1.4
@@ -358,10 +415,12 @@ def hairdo():
     if long:
         for j,t in enumerate(np.linspace(-2.13,2.13,57)):
             x=np.sin(t);y=-np.cos(t)
-            length={'bucky':2.94,'loki':3.05,'scarlet-witch':5.45}[hero]*rng.uniform(.83,1.1)
+            length={'bucky':2.94,'loki':3.05,'scarlet-witch':5.45,'gamora':5.13}[hero]*rng.uniform(.83,1.1)
             p=bezier((.6*x,cy+.64*y,17.8),(1.23*x,cy+1.4*y,16.8),(1.05*x,cy+1.4*y,15.4),
                      (1.55*x,.24+1.88*y+max(y,0)*1.22,17.68-length),n=20)
             p[:,0]+=.11*np.sin(np.linspace(0,length*2,20)+t*3)
+            if hero=='gamora':
+                lock(tint('922453',rng.uniform(.61,1.15)),p[12:]+vec(.041,.01,.015),np.linspace(.149,.011,8))
             lock(tint(hc,rng.choice([.83,1,1.24,1.41])),p,np.interp(np.arange(20),[0,5,14,19],[.085,.17,.15,.012]))
     if hero=='black-widow':
         for j in range(3):
@@ -412,7 +471,8 @@ def faceparts():
             cord(brown,.06,(i*.79,.85,16.62),(i*.46,1.15,15.79),(0,1.41,15.718))
         for i in sides:cord(white,.043,(0,1.69,17.735),(i*.166,1.73,17.297))
         box(white,0,1.73,17.46,.215,.04,.064)
-    else:hairdo()
+    elif hero in ['daredevil','wolverine']:cowl()
+    elif hero not in ['groot','drax']:hairdo()
     if hero in ['loki','scarlet-witch']:
         m='*'+(gold if hero=='loki' else red)
         for i in sides:
@@ -442,6 +502,18 @@ def helmet():
         return (x*scale,cy+dy+d*scale*max(.01,1-abs(x/w)**e)**(1/e)+offset,z)
     def panel(m,rings,offset=.048):
         fabric(m,[[point(x,z,offset) for x in np.linspace(a,b,13)] for z,a,b in rings],.046)
+    if hero=='wasp':
+        panel('*'+iron,[(17.96,-.32,.32),(17.5,-.63,.63),(17.19,-.48,.48),(17.02,-.025,.025)])
+        for i in sides:
+            panel('*ffbd22',[(z,i*a,i*b)for z,a,b in [(17.26,.48,.62),(17.11,.19,.76),(16.963,.025,.793),(16.713,.06,.695),(16.56,.17,.52),(16.51,.28,.313)]],.088)
+            cord('+'+gold,.019,*[point(x*i,z,.135)for x,z in [(.03,16.98),(.5,17.21),(.71,17.12)]])
+            cord('*'+gold,.056,*[point(x*i,z,.09)for x,z in [(.73,16.69),(.661,16.39),(.29,16.06)]])
+            rod('*'+silver,(i*.78,.49,16.91),(i*.973,.49,16.91),.4,n=56)
+            rod('*'+ink,(i*.97,.49,16.91),(i*1.035,.49,16.91),.315,n=48)
+            rod('*'+iron,(i*.86,.49,17.07),(i*1.013,.039,17.82),.11,.023)
+        panel('*'+steel,[(16.75,-.052,.052),(16.46,-.29,.29),(16.21,-.37,.37),(15.91,-.209,.209)],.119)
+        for k in range(3):box(ink,0,1.712,16.25-.082*k,.46-.06*k,.074,.045)
+        return
     if armor:
         goldplate='*'+(gold if hero=='iron-man' else silver)
         panel(goldplate,[(17.671,-.594,.594),(17.43,-.68,.68),(17.01,-.758,.758),(16.664,-.721,.721),(16.414,-.556,.556),(16.135,-.485,.485),(15.935,-.314,.314),(15.776,-.306,.306)])
@@ -521,6 +593,11 @@ def leg(i):
     cx,cy=p
     shell(black,[(-.039,.519,r[1],cx,cy),(.03,.581,r[1]+.07,cx,cy),(.16,.582,r[1]+.075,cx,cy)],e=.66)
     shell(m,[(.127,.582,r[1]+.087,cx,cy),(.356,.574,r[1]+.07,cx,cy),(.478,.521,r[1]-.04,cx,cy-.06),(.68,.428,.817,cx,cy-.412),(.99,.38,.556,cx,cy-.601)],e=.73)
+    if hero=='quicksilver':
+        band(ink,1.14,.277)
+        shell('aeed44',[(.048,.59,r[1]+.088,cx,cy),(.133,.61,r[1]+.099,cx,cy)],e=.7)
+        for j in range(4):box(steel,cx,cy+.667-j*.142,.477+j*.059,.687,.071,.05,i*7)
+        return
     if hero in ['spider-man','black-panther','vision']:
         band(m,3.76,.141)
         p,r=at(3.71,.22)
@@ -576,15 +653,31 @@ def arm(i):
     def band(m,start,end,r,rr=None,upper=False,n=32):
         a,c=(sh,b) if upper else (b,w)
         rod(m,a+(c-a)*start,a+(c-a)*end,r,rr,n)
-    if hero not in ['vision','scarlet-witch','doctor-strange','black-panther','spider-man','venom','iron-man']:
+    if hero not in ['vision','scarlet-witch','doctor-strange','black-panther','spider-man','venom','iron-man','groot','quicksilver','wasp']:
         glove=face if hero in ['wong','shang-chi','star-lord','thor','loki','hulk'] else wine if hero=='captain-america' else ink
         if hero=='bucky' and i>0:glove='*'+steel
+        if hero in ['drax','gamora']:glove=face
+        if hero=='daredevil':glove=wine
+        if hero=='wolverine':glove=boot
         f=1.62 if brute else .94 if female else 1
         orb(glove,*h,.396*f,.447*f,.444*f)
         for j in range(4):
             pos=h+vec(-i*.126,.269,(j-1.5)*.185)*f
             orb(glove,*pos,.286*f,.168*f,.119*f,12,n=16)
         orb(glove,*(h+vec(-i*.285,.078,.18)*f),.166*f,.326*f,.212*f,18*i)
+    if hero in ['drax','gamora','daredevil','wolverine','wasp','quicksilver']:
+        if hero=='drax':return
+        m={'gamora':'34202a','daredevil':'261721','wolverine':boot,'wasp':iron,'quicksilver':'7e90a7'}[hero]
+        if hero in ['wolverine','daredevil','wasp']:
+            col=boot if hero=='wolverine' else main if hero=='daredevil' else '*'+gold
+            orb(col,*sh,.77,.782,.746,n=48)
+            band(col,.116,.259,.793,.72,True)
+            band('*'+ink,.258,.291,.728,upper=True)
+        band(m,.34,.974,.58,.335)
+        for j in range(6):
+            t=.38+.095*j
+            band(('*'+gold if hero in ['wolverine','wasp'] else main if hero=='daredevil' else iron) if j in (0,5) else tint(m,1.25),t,t+.038,.606-.037*j)
+        return
     if hero=='hulk':return
     if hero in ['black-panther','venom']:
         fore=unit(w-b);offset=(figure-w)@fore
@@ -693,9 +786,9 @@ def costume():
         cape({'thor':'9e0b22','vision':'bd883a','doctor-strange':'b21828','loki':'07513f'}[hero])
     if hero in ['wong','doctor-strange','loki','scarlet-witch','star-lord','shang-chi']:
         coat(teal if hero=='loki' else main,{'shang-chi':8.8,'wong':4.911,'star-lord':5.44,'doctor-strange':6.79}.get(hero,3.53),hero in ['loki','scarlet-witch','star-lord'])
-    if hero not in ['spider-man','venom','black-panther','hulk','shang-chi','scarlet-witch']:
+    if hero not in ['drax','gamora','quicksilver','spider-man','venom','black-panther','hulk','shang-chi','scarlet-witch']:
         shell(main,[(14.56,.98,.94,0,.105),(15.19,.691,.735,0,.206),(15.385,.683,.735,0,.222)])
-    if hero not in ['black-panther','spider-man','shang-chi','vision','scarlet-witch']:
+    if hero not in ['quicksilver','black-panther','spider-man','shang-chi','vision','scarlet-witch']:
         w=2.07 if hero in ['hulk','wong'] else 1.77
         m='*'+main if armor else brown if hero in ['thor','deadpool','captain-america','wong','doctor-strange'] else ink
         for j in range(3 if hero in ['wong','doctor-strange'] else 1):
@@ -950,21 +1043,418 @@ def gear():
                 p=bezier(b-vec(0,0,.6),b+vec(j*.763,0,.13),b+vec(-.216+j*.468,0,1.472),b+vec(-1.17+j*.405,0,1.76-j*.421),n=21)
                 lock('*'+(gold if j==1 else iron),p,np.linspace(.181,.008,21),16)
             orb('+26aaff',*(b+vec(-.17,.02,.61)),.31,.324,.415,-27)
+def cowl():
+    w=hero=='wolverine'
+    m=main
+    shell(m,[(16.87,.897,1.1,0,.517),(17.21,.916,1.115,0,.535),(17.56,.82,1.067,0,.51),(17.86,.64,.855,0,.51),(18.048,.331,.45,0,.54),(18.127,.067,.113,0,.51)],n=72)
+    for i in sides:
+        col=black if w else m
+        orb(col,i*.774,.53,16.845,.186,.771,.728,n=44)
+        # Eye guard follows the cheek, with a separate inset lens.
+        pattern(col,[(z,i*a,i*b) for z,a,b in [(17.47,.49,.711),(17.18,.196,.787),(16.962,.036,.843),(16.753,.044,.79),(16.53,.158,.682),(16.33,.561,.614)]],.127)
+        plate(black if w else '460f1b',1.778,.052,mirror(i,[(.037,16.89),(.683,17.163),(.582,16.781),(.12,16.667)]))
+        plate('+'+white if w else '*19090f',1.837,.028,mirror(i,[(.15,16.854),(.543,16.976),(.398,16.812),(.202,16.783)]))
+        if w:
+            blade=[(.068,16.927),(.611,17.55),(1.32,18.44),(1.293,17.353),(.761,16.655),(.631,16.322),(.444,16.619)]
+            plate(black,1.334,.391,mirror(i,blade))
+            cord(ink,.038,(i*.12,1.771,16.98),(i*.709,1.721,17.57),(i*1.293,1.69,18.394))
+        else:
+            lock(m,bezier((i*.502,1.195,17.514),(i*.56,1.56,17.52),(i*.621,1.63,17.982)),np.linspace(.161,.01,12),28)
+            cord('530e19',.024,(i*.134,1.784,17.054),(i*.41,1.618,17.26),(i*.781,1.15,17.456))
+    plate(m,1.825,.083,[(-.166,17.1),(0,16.982),(.166,17.1),(.086,16.44),(0,16.38),(-.086,16.44)])
+
+def edge(h,i,length,breadth,angle):
+    # Forged blade with separate central fuller, cutting edges and guard.
+    axis=vec(i*sin(angle),.08,-cos(angle))
+    normal=vec(i*cos(angle),0,sin(angle))
+    grip=h+axis*.64
+    rod(ink,h-axis*.89,grip,.113,n=32)
+    rod('*'+steel,h-axis*.879,h-axis*.671,.155)
+    rod('*'+iron,grip-.55*normal,grip+.55*normal,.114)
+    for j in range(5):rod('*'+steel,h-axis*(.42+j*.084),h-axis*(.462+j*.084),.128)
+    line=bezier(grip,grip+axis*length*.4,grip+axis*length*.78-normal*.49,grip+axis*length,n=32)
+    widths=np.interp(np.arange(32),[0,4,19,31],[.13,breadth,breadth*.72,.005])
+    fabric('*'+silver,[[p-normal*r,p+vec(0,.115,0),p+normal*r]for r,p in zip(widths,line)],.064)
+    for sign in sides:
+        cord('*355262',.027,*[p+vec(0,.102,0)+normal*r*sign*.32 for r,p in zip(widths[:-6],line[:-6])])
+
+def wings():
+    global joint
+    joint='body'
+    for i in sides:
+        for n,(root,tip,elbow,basepoint) in enumerate([
+                ((1.24,14.18),(9.28,18.56),(6.56,15.492),(2.6,13.52)),
+                ((1.36,13.71),(7.47,14.954),(5.49,12.769),(2.61,12.57))]):
+            corners=mirror(i,[root,tip,elbow,basepoint])
+            plate('*36475f',-1.49,.102,corners)
+            def mix(t,k):
+                a,b,c,d=map(np.array,corners)
+                x,z=((1-t)*a+t*b)*(1-k)+((1-t)*d+t*c)*k
+                return (x,-1.35,z)
+            for t in [0,.24,.57,.83,1]:cord('*'+steel,.033,mix(t,0),mix(t,1))
+            for k in [0,.25,.61,1]:
+                cord('*'+gold if k==0 else '*'+silver,.071 if k==0 else .027,mix(0,k),mix(1,k))
+            for t in [.13,.47,.72]:cord('*'+steel,.027,mix(t,1),mix(t+.14,.25))
+            rod(iron,(i*.67,-.54,13.61),mix(.04,.41),.177,.244)
+            disk('*'+gold,*mix(.07,.41),.237,.21)
+
+def special_gear():
+    global joint
+    if hero=='wasp':wings()
+    if hero=='wolverine':
+        box('*'+gold,0,1.785,10.124,.827,.104,.483)
+        box(red,0,1.864,10.124,.73,.066,.399)
+    if hero=='quicksilver':
+        joint='head'
+        for i in sides:
+            path2('633d2e',.038,mirror(i,[(.035,16.325),(.136,16.309),(.316,16.19)]),.066)
+            path2('775742',.051,mirror(i,[(.071,17.024),(.398,17.107),(.568,17.068)]),.083)
+        for j in range(28):
+            t=j/28
+            p=bezier((.19,.91+.46*t,17.883),(-.826+.26*t,1.66,18.345-.46*t),(-.912+.18*t,1.042+t*.61,17.252),(-.598+t*.47,1.237+.55*t,16.981+.312*sin(t*4)))
+            lock(tint(hc,.83+.28*sin(2*j)),p,np.linspace(.097,.007,len(p)))
+    for i in sides:
+        joint='body'
+        def trim(m,r,pts,off=.081):path2(m,r,mirror(i,pts),off)
+        def patch(m,rows):pattern(m,[(z,i*a,i*b) for z,a,b in rows])
+        if hero=='wasp':
+            patch('*edb733',[(14.94,.948,1.24),(14.67,.43,1.67),(14.37,.08,1.78),(14.26,.01,1.21),(13.93,.02,.116)])
+            patch('*d7a434',[(14.202,1.47,1.742),(13.92,.37,1.788),(13.58,.14,1.807),(13.21,.28,1.608),(12.93,.583,1.32),(12.81,.902,1.11)])
+            trim(ink,.041,[(.09,13.96),(.41,13.291),(.99,12.746),(1.49,12.919)],.152)
+            trim('*'+gold,.047,[(1.67,13.049),(1.153,12.31),(.936,10.646),(0,9.565)])
+            for k in range(4):
+                z=12.51-k*.592
+                patch('*'+gold,[(z+.356,.613,.759),(z,.18,.598),(z-.312,.031,.236),(z-.454,.013,.056)])
+            if i==1:
+                disk(ink,0,1.749,13.934,.34,.123)
+                disk('*'+iron,0,1.821,13.934,.231,.066)
+        if hero=='wolverine':
+            trim(ink,.028,[(.1,13.47),(.217,14.093),(1.149,14.455),(1.472,14.685)])
+            patch(boot,[(14.972,1.129,1.302),(14.764,1.258,1.798),(14.375,1.471,1.602)])
+            for k in range(3):
+                z=13.218-k*.923
+                patch(boot,[(z,1.71,1.78),(z-.297,.876,1.73),(z-.746,1.378,1.628),(z-.914,1.52,1.58)])
+                trim('bd6c14',.022,[(0,z-.592),(.61,z-.57),(1.082,z-.34)])
+            rod('*'+gold,(-.34,1.935,10.124+i*.184),(.34,1.935,10.124-i*.184),.038)
+        if hero=='daredevil':
+            patch('241922',[(13.941,1.614,1.834),(13.518,.395,1.811),(13.107,.169,1.684),(12.853,.203,1.203)])
+            trim('cc3642',.029,[(.075,13.55),(.099,14.34),(.636,14.672),(1.151,14.682)])
+            for j in range(3):
+                z=12.787-j*.771
+                patch('30212a',[(z,.121,1.141),(z-.39,.085,1.369),(z-.68,.131,1.03)])
+                trim(wine,.05,[(.12,z-.702),(1.106,z-.729),(1.391,z-.508)])
+            trim(main,.095,[(1.252,10.24),(1.354,11.634),(1.776,12.77)])
+        if hero=='gamora':
+            trim(black,.142,[(.28,10.233),(.586,11.667),(.52,12.717),(.92,14.342),(1.112,14.734)])
+            trim('*'+iron,.038,[(.26,10.182),(.547,11.518),(.466,12.721),(.831,14.328)])
+            trim('304057',.133,[(1.159,10.379),(1.258,12.528),(1.71,13.402),(1.628,14.539)])
+            for j in range(4):disk('*'+steel,i*(.586+.115*j),front(i*(.586+.115*j),14.396)+.146,14.396,.048)
+        if hero=='quicksilver':
+            trim('2455ac',.061,[(.762,14.933),(1.495,14.37),(1.945,13.27)])
+            patch('d1dbe4',[(13.181,1.342,1.401),(12.551,.839,.951),(12.349,.738,1.021),(11.501,1.213,1.27)])
+            trim(steel,.046,[(1.222,11.553),(.855,10.949),(.872,10.218)])
+        if hero=='drax':
+            for j in range(6):
+                x=1.04+.061*j
+                trim('8d3828',.032,[(x,14.689),(x-.46,14.147),(x-.488,13.826),(x-.135,13.439),(x+.28,13.698)],.042)
+            for j in range(5):box('*'+iron,i*(.449+j*.23),1.669-.022*j*j,10.13,.136,.115,.343)
+        joint='armL' if i>0 else 'armR'
+        sh,b,w,h=arms[i]
+        if hero=='wolverine':
+            for j in [-1,0,1]:
+                p=h+vec(i*(.082+j*.228),.266,.16)
+                d=vec(i*(1.16+.33*j),1.116,-2.713+.12*j)
+                orb('*'+iron,*p,.132,.145,.144)
+                curve=bezier(p,p+d*.58+vec(i*.067,.41,.047),p+d,n=27)
+                lock('*'+silver,curve,np.interp(np.arange(27),[0,3,19,26],[.059,.098,.071,.006]),16)
+                cord(white,.014,*[q+vec(0,.084,0)for q in curve[:21]])
+        if hero=='drax':edge(h,i,3.18,.348,1.018)
+        if hero=='gamora' and i<0:edge(h,i,6.414,.217,1.078)
+        if hero=='daredevil':
+            d=unit(vec(i,0,-.19 if i<0 else .24))
+            rod('*a91828',h-d*.84,h+d*2.9,.103,n=32)
+            for t in [-.86,2.677]:rod('*'+iron,h+d*t,h+d*(t+.275),.114)
+        if hero=='wasp':
+            rod('*'+silver,w+vec(0,.354,.11),b*.3+w*.7+vec(0,.492,.021),.204,.242)
+            orb('+ff5322',*(w+vec(0,.461,.148)),.135,.088,.089)
+        if hero in ['drax','gamora','daredevil']:
+            joint='legL' if i>0 else 'legR'
+            for j in range(5):
+                z=1.86+.411*j
+                group=figure[(abs(figure[:,2]-z)<.206)&(i*figure[:,0]>0)]
+                lo,hi=group.min(0),group.max(0)
+                x,y,_=(lo+hi)/2
+                a,b,_=(hi-lo)/2+.098
+                shell(black,[(z-.089,a,b,x,y),(z+.089,a,b,x,y)])
+                box('*'+iron,x+i*.32,y+b-.039,z,.191,.1,.16)
+            if i<0 or hero=='drax':
+                m=wine if hero=='daredevil' else ink
+                shell(m,[(7.26,1,.968,i*1.235,.481),(7.516,1,.968,i*1.235,.481)])
+                box(m,i*2.02,.934,7.926,.46,.582,1.416,i*8)
+                box('*'+steel,i*2.02,1.237,7.709,.306,.062,.169)
+
+def tree_body():
+    global joint
+    rng=np.random.default_rng(68)
+    bark=['483828','71573c','614d38','866945','51402c','695338','586327']
+    def growth(path,r,shade,steps=21):
+        p=bezier(*path,n=steps)
+        wave=np.linspace(0,pi,steps)
+        p[:,0]+=.05*np.sin(5*wave+path[0][0])
+        widths=np.interp(wave,[0,.82,2.48,pi],[r*.48,r,r*.71,.013])
+        widths*=1+.126*np.sin(wave*7+shade)
+        lock(bark[shade%len(bark)],p,widths,12)
+    joint='head'
+    for i in sides:
+        orb('281d12',i*.352,1.465,16.887,.358,.207,.248,-i*13,n=36)
+        orb('0e0a09',i*.344,1.603,16.859,.197,.108,.166,n=32)
+        orb('+'+'d7ba6c',i*.328,1.706,16.867,.064,.018,.051)
+        growth([(i*.027,1.631,16.97),(i*.427,1.724,17.262),(i*.829,1.115,17.493)],.141,2)
+        growth([(i*.099,1.57,16.581),(i*.69,1.451,16.611),(i*.786,.814,17.011)],.119,3)
+        for j in range(4):
+            growth([(i*.369,1.33,15.711),(i*.724,1.319-j*.12,16.332),(i*.861,.444-j*.112,17.677)],.108,j)
+    path2('221508',.041,[(-.393,16.16),(0,16.104),(.385,16.156)],.077)
+    for j,t in enumerate(np.linspace(0,2*pi,27,endpoint=False)):
+        x,y=sin(t),cos(t)
+        h=17.96+rng.random()*.638-.25*y
+        growth([(.719*x,.49+.97*y,17.155),(.931*x,.451+1.134*y,17.787),(.785*x,.52+.799*y,h),(.994*x,.562+.977*y,h+.184)],.208,j)
+        for k in range(3):
+            t2=t+.046*k
+            growth([(.823*sin(t2),.523+1.042*cos(t2),17.293),(.926*sin(t2),.46+1.089*cos(t2),17.943),(.963*x,.542+.987*y,h+.072)],.042,j+k,13)
+    for i in sides:
+        joint='body'
+        for j in range(54):
+            x=rng.uniform(.15,1.78)*i
+            z=rng.uniform(10.7,14.37)
+            y=front(x,z)
+            orb('566f26' if j%2 else '779334',x,y+.05,z,.062,.069,.121,i*18,n=12)
+        for j in range(7):
+            t=j*.093
+            growth([(i*.085,1.33,12.82-t),(i*.475,1.692,13.31-t),(i*1.357,1.829,13.456+t),(i*2.152,.529,14.619+t*.23)],.191,j)
+            growth([(i*.126,1.229,9.42+t),(i*(.554+t),1.781,11.247+t),(i*(1.079+t),1.067,11.178+t),(i*1.808,.773,12.991+t)],.159,j+2)
+            growth([(i*.243,-.81,10.1+t),(i*.893,-1.18,12.5+t),(i*1.839,-.97,13.889+t),(i*2.309,-.118,14.671)],.225,j)
+            growth([(i*1.786,.596,14.082),(i*.963,.584+t,15.108),(i*.56,.182+t,16.289)],.162,j)
+        for j in range(3):
+            growth([(i*1.744,-.5,13.9),(i*2.377,-.986,15.785),(i*(2.415+j*.341),-1.091,16.842-j*.42)],.115,2)
+        for limb in ['leg','arm']:
+            joint=limb+('R' if i<0 else 'L')
+            for j,t in enumerate(np.linspace(0,2*pi,18,endpoint=False)):
+                shade=(j*3)%7
+                if limb=='leg':
+                    rows=[]
+                    for z in np.linspace(.11,9.4,32):
+                        v=figure[(i*figure[:,0]>.01)&(abs(figure[:,2]-z)<.262)&(abs(figure[:,0])<2.48)]
+                        low,high=v.min(0)[:2],v.max(0)[:2]
+                        a=t+z*.393+.42*sin(z*1.306+j*.43)
+                        x,y=(high+low)*.5+((high-low)*.47+max(0,1.38-z)*.425)*[cos(a),sin(a)]
+                        rows.append((x,y,z))
+                    lock(bark[shade],rows,np.interp(np.arange(32),[0,6,11,17,24,31],[.289,.129,.21,.104,.194,.051]),14)
+                    growth([rows[5],rows[9],(rows[9][0]+i*.306,rows[9][1],3.793)],.096,j)
+                else:
+                    sh,b,w,h=arms[i]
+                    v=vec(.84*i*cos(t),sin(t),.257*cos(t))
+                    stem=bezier(sh+.49*v+vec(0,0,.479),sh+v*1.033,b+v*.622,w+v*.32,h+v*.154,n=29)
+                    u=np.linspace(0,1,29)
+                    stem[:,0]+=.127*np.sin(u*12+t)
+                    stem[:,1]+=.095*np.cos(u*18+t)
+                    lock(bark[shade],stem,np.interp(u,[0,.24,.51,.69,.91,1],[.18,.198,.098,.251,.086,.012]),14)
+                    for k in range(2):
+                        fiber=stem+(v*.127)+vec(.067*k,.029,0)
+                        fiber[:,0]+=.053*np.cos(u*25+t)
+                        lock(bark[(j+k*3)%7],fiber,np.interp(u,[0,.42,.81,1],[.009,.04,.049,.009]),7)
+                    if j%3==0:growth([b+v*.301,b+v*.685,(b+v*1.036)+vec(.23*i,0,1.073)],.115,j)
+            if limb=='arm':
+                for j in range(4):
+                    u=(j-1.5)*.223
+                    base=h+vec(u,.184,.021)
+                    growth([base,base+vec(u*.732,.518,-.874),base+vec(.154*i,.405,-1.557),base+vec(-i*.211,.426,-1.889+.23*abs(j-1))],.136,j)
+                for j in range(3):
+                    a=b+vec(i*.523,0,.502)
+                    growth([a,a+vec(i*.28,0,.553),a+vec(i*(.391+.16*j),.073,1.12-.265*j)],.083,j)
+
+def rocket():
+    global joint
+    rng=np.random.default_rng(82)
+    cream='e2c9a7';umber='362521';coal='1a1415';vest='342d2a'
+    joint='body'
+    # Raccoon proportions, raised heels and a heavy counterbalancing tail.
+    shell(main,[(6.52,1.31,1.32),(6.9,1.92,1.49),(7.86,1.91,1.522),(8.51,1.713,1.31),(9.8,1.599,1.264),(11.23,2.14,1.399),(12.19,2.38,1.305),(12.57,1.95,1.173),(12.893,1.342,1.188)],n=80)
+    orb(face,0,.079,13.112,1.479,1.244,1.186,n=56)
+    box('*'+iron,0,-1.318,10.744,3.13,1.16,3.811,bevel=.256)
+    disk('*'+teal,0,-1.987,11.71,.676,.218)
+    for j in range(4):
+        z=8.157+j*1.123
+        shell(vest,[(z,1.84+.087*j,1.45),(z+.393,1.86+.083*j,1.487)])
+        box(main,0,1.489,z+.184,1.21,.261,.94,bevel=.082)
+        for i in sides:box('*'+steel,i*.766,1.447,z+.18,.212,.114,.475)
+    disk('*'+iron,0,1.56,12.04,.279,.21)
+    joint='cape'
+    tail=bezier((0,-.85,7.392),(1.51,-4.72,-.5),(5.621,-3.226,2.388),(8.345,-1.882,7.795),n=65)
+    thick=np.interp(np.arange(65),[0,15,43,55,64],[.522,.955,1.356,1.065,.112])
+    for j in range(8):
+        a=j*8
+        col=umber if j%2==0 else 'b08d6e'
+        lock(col,tail[a:a+9],thick[a:a+9],32)
+        for k in range(52):
+            t=rng.uniform(0,2*pi)
+            q=a+rng.integers(0,7)
+            v=unit(tail[q+1]-tail[q])
+            out=unit(np.cross(v,[0,1,0]))*cos(t)+vec(0,sin(t),0)
+            pos=tail[q]+out*thick[q]*.87
+            lock(tint(col,[.86,1.15][k%2]),bezier(pos,pos+out*.38+v*.36,pos+out*.245+v*.864,n=8),np.linspace(.145,.009,8),8)
+    for i in sides:
+        joint='body'
+        lock(vest,bezier((i*1.59,-1.26,10.773),(i*2.44,-.37,14.427),(i*1.32,1.435,13.224),(i*1.337,1.132,8.172),n=24),np.linspace(.438,.273,24),24)
+        orb(vest,i*1.97,.117,12.219,.747,1.346,.638,25*i,n=40)
+        joint='legL' if i>0 else 'legR'
+        knee=vec(i*2.14,.817,4.707)
+        heel=vec(i*2.286,-.306,1.533)
+        hip=vec(i*1.021,.026,7.392)
+        rod(pants,hip,knee,1.112,.823,48)
+        rod(vest,knee+vec(-i*.129,0,.334),knee+vec(.083*i,0,-.274),.98,.887,56)
+        orb(ink,*knee,.877,.91,.858,n=44)
+        box(vest,i*2.092,.421,6.811,.741,1.17,1.573,i*-23,.15)
+        for j in range(4):
+            cord(iron,.062,*[(i*2.132+.796*cos(a),.828+.885*sin(a),4.461+.165*j) for a in np.linspace(.142,3,24)])
+        lock(face,bezier(knee,knee+vec(.314*i,-.595,-.892),heel,n=18),np.linspace(.68,.349,18),36)
+        foot=heel+vec(i*.217,1.017,-1.061)
+        rod(umber,heel,foot,.35,.471,32)
+        for j in range(4):
+            a=foot+vec((j-1.5)*.239,.046,0)
+            b=a+vec((j-1.5)*.191,.839,-.248)
+            rod(umber,a,b,.198,.117)
+            rod(black,b,b+vec(0,.312,-.201),.112,.015)
+        joint='armL' if i>0 else 'armR'
+        sh=vec(i*2.094,.123,11.995)
+        elbow=vec(i*3.832,.501,10.061)
+        paw=vec(4.513,1.267,7.521) if i>0 else vec(-4.278,2.143,8.513)
+        lock(face,bezier(sh,elbow+(elbow-sh)*.323,paw,n=30),np.interp(np.arange(30),[0,9,16,20,29],[.79,.761,.595,.684,.382]),36)
+        for j in range(44):
+            t=j*2*pi/44
+            v=vec(i*cos(t),sin(t),.335*cos(t))
+            lock(tint(hc,[.61,.77,1][j%3]),bezier(sh+v*.68,elbow+v*.842,paw+v*.36),np.linspace(.098,.013,12),9)
+        orb(umber,*paw,.554,.528,.656,n=40)
+        for j in range(4):
+            a=paw+vec((j-1.39)*.228,.375,-.14)
+            lock(coal,bezier(a,a+vec(0,.379,-.771),a+vec(-i*.11,-.24,-.801)),np.linspace(.179,.068,12))
+        orb(umber,*(paw+vec(-i*.443,.124,-.034)),.265,.334,.381)
+    # Layered fur mask, separate brow tufts and muzzle whiskers.
+    joint='head'
+    orb(face,0,.373,15.531,2.173,1.821,2.035,n=80)
+    for i in sides:
+        orb(face,i*1.329,.623,14.857,1.096,1.348,1.137,18*i,n=56)
+        lock(hc,bezier((i*1.199,.02,16.204),(i*1.894,.333,16.948),(i*2.33,.199,17.992)),np.linspace(.918,.058,12),42)
+        orb(umber,i*1.796,.664,17.107,.462,.253,.804,36*i,n=44)
+        orb(coal,i*1.144,1.864,15.382,1.114,.39,.483,13*i,n=52)
+        orb(cream,i*1.102,1.914,15.893,.945,.299,.218,-13*i,n=40)
+        orb(black,i*.799,2.18,15.509,.289,.186,.191,-9*i,n=48)
+        orb('*76431b',i*.791,2.324,15.508,.168,.089,.151,n=32)
+        orb(black,i*.791,2.393,15.51,.108,.059,.129)
+        orb(white,i*.76,2.451,15.565,.047,.029,.039)
+        orb(cream,i*.438,2.039,14.903,.608,.607,.454,12*i,n=52)
+        for j in range(188):
+            x=rng.uniform(.28,2.034)
+            z=rng.uniform(14.039,16.474)
+            d=(z-15.526)+.222*x
+            col=coal if abs(d)<.42 else cream if .42<d<.761 or -.718<d<-.484 else hc
+            y=2.119-.114*x*x-.419*(z-15.224)**2
+            if z>15.948:y-=.18
+            if x<1.124 and abs(z-15.521)<.238:continue
+            a=vec(i*x,y,z)
+            lock(tint(col,[.84,1,1.07][j%3]),bezier(a,a+vec(i*.392,.295,-.052),a+vec(i*rng.uniform(.292,.61),-.072,-.285),n=9),np.linspace(.116,.009,9),9)
+        for j in range(9):
+            a=(i*.727,2.526,14.928-j*.032)
+            cord('d9c0a1',.012,*bezier(a,(i*1.542,2.789,15.206-j*.086),(i*2.611,2.566,15.381-.168*j)))
+    orb(umber,0,1.972,14.36,.926,.59,.481,n=48)
+    orb(hc,0,2.172,14.277,.701,.491,.297,n=44)
+    orb('bb9573',0,1.983,15.204,.465,.536,.713,n=40)
+    orb('*181419',0,2.684,15.036,.425,.294,.292,n=56)
+    for i in sides:orb(black,i*.2,2.932,15.077,.103,.046,.071)
+    cord(coal,.059,*bezier((-.69,2.495,14.475),(0,2.828,14.548),(.69,2.495,14.475)))
+    # Stock, grip, heat shield, power rails, vented receiver and lit barrel.
+    joint='armR'
+    x,y=-4.574,1.865
+    box('*'+ink,x,y,7.009,1.249,1.014,2.302,bevel=.15)
+    box('*'+iron,x-.443,y,9.551,.591,1.148,4.212,bevel=.11)
+    box('*'+suit,x,y,12.497,1.84,1.392,5.69,bevel=.212)
+    box('*'+steel,x-.712,y+.721,12.134,.276,.24,4.045)
+    box('*'+brown,x+.42,y+.681,11.881,.637,.26,3.361)
+    for j in range(7):box('*'+black,x+.397,y+.82,11.126+j*.318,.559,.117,.167,14)
+    for j in range(4):
+        box('*'+iron,x,y,9.846+1.757*j,2.007,1.535,.201)
+        disk('*'+steel,x-.576,y+.806,9.846+1.757*j,.076,.084)
+    for a,b,r,c in [(15.07,15.916,.78,iron),(15.96,16.79,.69,black),(16.73,17.462,.857,suit)]:
+        rod('*'+c,(x,y,a),(x,y,b),r,n=60)
+    for z in [15.721,15.918,16.344,17.451]:rod('+'+cyan,(x,y,z),(x,y,z+.098),.775,n=52)
+    for i in sides:
+        box('*'+iron,x+i*.816,y,16.59,.248,.812,2.785,bevel=.092)
+        box('*'+steel,x+i*.833,y,15.818,.326,.943,.163)
+    for j in range(4):
+        orb(umber,x-.215,y+.871,8.043+.26*j,.429,.197,.173,-9,n=24)
+    box('*'+ink,x+.817,y,8.742,.237,.484,2.462)
+    box('*'+iron,x+.398,y,7.749,1.217,.481,.253)
+    disk('+'+cyan,x,y+.912,14.626,.322,.073)
+
+def write_body(f):
+    # Densify facial and upper body contours before Sculta subdivision.
+    # Share split edges with their neighbours, including transition polygons.
+    verts=list(figure)
+    edges={}
+    quads=[]
+    rest=[]
+    for faceids in faces:
+        if figure[faceids,2].mean()<12.61:
+            rest.append(faceids)
+            continue
+        mid=len(verts)
+        verts.append(figure[faceids].mean(0))
+        ring=[]
+        for j,a in enumerate(faceids):
+            b=faceids[(j+1)%4]
+            key=min(a,b),max(a,b)
+            if key not in edges:
+                edges[key]=len(verts)
+                verts.append((figure[a]+figure[b])/2)
+            ring.append(edges[key])
+        for j,a in enumerate(faceids):
+            quads.append((a,ring[j],mid,ring[j-1]))
+    np.savetxt(f,np.array(verts)*[1,-1,1],fmt='v %.6f %.6f %.6f')
+    np.savetxt(f,np.array(quads)+1,fmt='f %d %d %d %d')
+    for faceids in rest:
+        ids=[]
+        for j,a in enumerate(faceids):
+            b=faceids[(j+1)%4]
+            ids.append(str(a+1))
+            k=edges.get((min(a,b),max(a,b)))
+            if k is not None:ids.append(str(k+1))
+        print('f',' '.join(ids),file=f)
+
 def generate(u):
     global hero,main,pants,boot,face,hc,lines,female,brute,masked,armor,accent,joint,assets
     hero=u['model'];main,pants,boot,face,hc=palette[hero];accent=u['light']
-    female=hero in ['black-widow','scarlet-witch'];brute=hero in ['hulk','venom'];armor=hero in ['war-machine','iron-man']
-    masked=armor or hero in ['ant-man','deadpool','venom','black-panther','spider-man']
+    female=hero in ['black-widow','scarlet-witch','gamora','wasp'];brute=hero in ['hulk','venom'];armor=hero in ['war-machine','iron-man']
+    masked=armor or hero in ['wasp','ant-man','deadpool','venom','black-panther','spider-man']
     lines=['figure = load("figure.obj") | subsurf(1) | smooth(angle=80) | mat("Suit",color=(1,1,1),roughness=.49)']
     assets={}
     joint='body'
-    anatomy();faceparts()
-    costume()
-    gear()
+    if hero=='rocket':
+        lines=[]
+        rocket()
+    else:
+        anatomy()
+        if hero=='groot':tree_body()
+        else:
+            faceparts()
+            costume()
+            if hero in ['gamora','wasp','daredevil','quicksilver','wolverine','drax']:special_gear()
+            else:gear()
     with tempfile.TemporaryDirectory() as td:
-        with Path(td,'figure.obj').open('w') as f:
-            np.savetxt(f,figure*[1,-1,1],fmt='v %.5f %.5f %.5f')
-            np.savetxt(f,faces+1,fmt='f %d %d %d %d')
+        if hero!='rocket':
+            with Path(td,'figure.obj').open('w') as f:
+                if hero in ['gamora','wasp','daredevil','quicksilver','wolverine','drax','groot']:write_body(f)
+                else:
+                    np.savetxt(f,figure*[1,-1,1],fmt='v %.5f %.5f %.5f')
+                    np.savetxt(f,faces+1,fmt='f %d %d %d %d')
         for k,v in assets.items():Path(td,k).write_text(v)
         Path(td,'scene.sculta').write_text('\n'.join(lines))
         dest=Path('models')/(hero+'.glb')
