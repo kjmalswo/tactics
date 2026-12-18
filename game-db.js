@@ -158,8 +158,159 @@ window.GAME_DB = {
     {"foe": "새벽의 창", "scale": 1.055, "team": [{"model": "groot", "pos": 16, "star": 2, "gear": ["shield"]}, {"model": "venom", "pos": 18, "star": 2}, {"model": "shang-chi", "pos": 15, "star": 2}, {"model": "thor", "pos": 19, "star": 1, "gear": ["hammer"]}, {"model": "wong", "pos": 2, "star": 2}, {"model": "loki", "pos": 6, "star": 1, "gear": ["dark"]}, {"model": "scarlet-witch", "pos": 0, "star": 1, "gear": ["reactor", "amplifier"]}]},
     {"foe": "수정 둥지", "scale": 2.82, "creep": true, "team": [{"model": "crystal-crab", "pos": 14, "star": 1}, {"model": "crystal-crab", "pos": 15, "star": 1, "gear": ["shield"]}, {"model": "crystal-crab", "pos": 17, "star": 1, "gear": ["wakanda"]}, {"model": "crystal-crab", "pos": 19, "star": 1, "gear": ["shield"]}, {"model": "crystal-crab", "pos": 20, "star": 1}, {"model": "crystal-crab", "pos": 7, "star": 1}, {"model": "crystal-crab", "pos": 9, "star": 1, "gear": ["pulse"]}, {"model": "crystal-crab", "pos": 11, "star": 1, "gear": ["pulse"]}, {"model": "crystal-crab", "pos": 13, "star": 1}]},
     {"foe": "월식 기사단", "scale": 1.08, "team": [{"model": "captain-america", "pos": 15, "star": 2, "gear": ["ward"]}, {"model": "war-machine", "pos": 18, "star": 2, "gear": ["wakanda"]}, {"model": "ant-man", "pos": 14, "star": 2}, {"model": "wasp", "pos": 20, "star": 2}, {"model": "quicksilver", "pos": 7, "star": 1, "gear": ["rings"]}, {"model": "vision", "pos": 3, "star": 2, "gear": ["amplifier"]}, {"model": "iron-man", "pos": 6, "star": 1, "gear": ["reactor", "dark"]}, {"model": "hawkeye", "pos": 0, "star": 2, "gear": ["blade", "target"]}]},
-    {"foe": "천공의 왕좌", "scale": 1.12, "team": [{"model": "hulk", "pos": 17, "star": 2, "gear": ["gamma", "shield"]}, {"model": "groot", "pos": 15, "star": 2, "gear": ["wakanda"]}, {"model": "wolverine", "pos": 19, "star": 2, "gear": ["arm", "symbiote"]}, {"model": "thor", "pos": 20, "star": 2, "gear": ["hammer"]}, {"model": "spider-man", "pos": 14, "star": 2}, {"model": "loki", "pos": 0, "star": 2, "gear": ["dark"]}, {"model": "scarlet-witch", "pos": 4, "star": 2, "gear": ["reactor", "amplifier"]}, {"model": "doctor-strange", "pos": 6, "star": 1, "gear": ["ward", "cell"]}]}
+    {"foe": "천공의 왕좌", "scale": 1.12, "team": [{"model": "hulk", "pos": 17, "star": 2, "gear": ["gamma", "shield"]}, {"model": "groot", "pos": 15, "star": 2, "gear": ["wakanda"]}, {"model": "wolverine", "pos": 19, "star": 2, "gear": ["arm", "symbiote"]}, {"model": "thor", "pos": 20, "star": 2, "gear": ["hammer"]}, {"model": "spider-man", "pos": 14, "star": 2}, {"model": "loki", "pos": 0, "star": 2, "gear": ["dark"]}, {"model": "scarlet-witch", "pos": 4, "star": 2, "gear": ["reactor", "amplifier"]}, {"model": "doctor-strange", "pos": 6, "star": 1, "gear": ["ward", "cell"]}]},
+    {"foe": "최종 결전", "boss": true, "scale": 1, "pos": 17, "star": 1, "threshold": 30, "warning": 1.6}
   ],
+  "bosses": [
+    {
+      "name": "타노스",
+      "model": "thanos",
+      "role": "중장갑 근접 보스",
+      "cost": 0,
+      "hp": 15200,
+      "armor": 84,
+      "ad": 262,
+      "speed": 0.93,
+      "range": 1,
+      "mana": 65,
+      "start": 36,
+      "basic": "쌍날검",
+      "color": "ac7b36",
+      "light": "ffcf64",
+      "boss": true,
+      "visualScale": 2,
+      "passive": {
+        "effect": "titan",
+        "name": "타이탄의 육체",
+        "desc": "받는 피해 22% 감소 · 군중제어 지속시간 60% 감소",
+        "reduction": 22,
+        "control": 60
+      },
+      "skills": [
+        {
+          "effect": "sweep",
+          "name": "쌍날검 휩쓸기",
+          "desc": "전방 120° 부채꼴 3칸에 물리 피해",
+          "radius": 3,
+          "angle": 120,
+          "power": 560
+        },
+        {
+          "effect": "slam",
+          "name": "타이탄의 강타",
+          "desc": "주변 2칸에 피해와 1.5초 기절",
+          "radius": 2,
+          "power": 430,
+          "stun": 1.5
+        }
+      ],
+      "ultimate": {
+        "effect": "wave",
+        "name": "인피니티 파동",
+        "desc": "전장 전체에 피해를 주고 공격력이 55% 증가합니다.",
+        "power": 790,
+        "boost": 55
+      }
+    },
+    {
+      "name": "울트론",
+      "model": "ultron",
+      "role": "소환형 기술 보스",
+      "cost": 0,
+      "hp": 13700,
+      "armor": 58,
+      "ad": 193,
+      "speed": 1,
+      "range": 3,
+      "mana": 78,
+      "start": 78,
+      "basic": "펄스 사격",
+      "color": "636d82",
+      "light": "ff4343",
+      "boss": true,
+      "visualScale": 2,
+      "passive": {
+        "effect": "legion",
+        "name": "기계 군단",
+        "desc": "살아 있는 센트리 한 기당 방어력 +18",
+        "armor": 18
+      },
+      "skills": [
+        {
+          "effect": "summon",
+          "name": "센트리 소환",
+          "desc": "빈칸에 센트리 2기를 소환합니다.",
+          "count": 2
+        },
+        {
+          "effect": "beam",
+          "name": "플라즈마 빔",
+          "desc": "직선상 적들에게 에너지 피해를 줍니다.",
+          "width": 0.81,
+          "power": 720
+        }
+      ],
+      "ultimate": {
+        "effect": "rebuild",
+        "name": "시스템 재구축",
+        "desc": "보호막 3200을 얻고 센트리 4기를 소환합니다.",
+        "count": 4,
+        "shield": 3200
+      }
+    },
+    {
+      "name": "닥터 둠",
+      "model": "doctor-doom",
+      "role": "마법·제어형 보스",
+      "cost": 0,
+      "hp": 14600,
+      "armor": 69,
+      "ad": 201,
+      "speed": 0.94,
+      "range": 3,
+      "mana": 82,
+      "start": 53,
+      "basic": "비전 마력탄",
+      "color": "146449",
+      "light": "55ffa5",
+      "boss": true,
+      "visualScale": 2,
+      "passive": {
+        "effect": "ruler",
+        "name": "라트베리아의 지배자",
+        "desc": "스킬을 사용할 때마다 주문력 +10%",
+        "gain": 10
+      },
+      "skills": [
+        {
+          "effect": "wall",
+          "name": "신비의 방벽",
+          "desc": "4초간 피해를 흡수하는 보호막을 얻습니다.",
+          "duration": 4,
+          "shield": 1650
+        },
+        {
+          "effect": "curse",
+          "name": "둠의 저주",
+          "desc": "적 3명에게 마법 피해를 주고 6초간 공격력과 주문력을 30% 감소시킵니다.",
+          "count": 3,
+          "power": 467,
+          "duration": 6,
+          "weaken": 30
+        }
+      ],
+      "ultimate": {
+        "effect": "collapse",
+        "name": "차원 붕괴",
+        "desc": "세 곳을 폭발시켜 주변 1칸에 마법 피해와 2초 기절을 가합니다.",
+        "count": 3,
+        "radius": 1,
+        "power": 685,
+        "stun": 2
+      }
+    }
+  ],
+  "sentry": {"name":"울트론 센트리","role":"기계 군단","model":"ultron","cost":0,"hp":850,"armor":32,"ad":81,"speed":0.87,"range":3,"mana":1,"start":0,"basic":"레이저 사격","skill":"지원 사격","desc":"울트론이 파괴되면 정지합니다.","light":"ff6450","color":"566478","visualScale":0.76,"summon":true},
   "items": {
     "shard": {"name": "아다만티움 파편", "stat": "ad", "value": 12, "glyph": "M5 18l2-11 9-5 3 9-7 11zM7 7l5 5 4-10m-4 10v10"},
     "core": {"name": "아크 코어", "stat": "power", "value": 12, "glyph": "M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0M6 9h12l-6 9z"},
@@ -281,6 +432,7 @@ window.GAME_DB = {
     "match": "대전",
     "ready": "준비",
     "showResult": "게임 결과",
+    "ultimate": "궁극기",
     "fight": "전투 시작",
     "fighting": "자동 전투",
     "team": "출전",
@@ -438,7 +590,7 @@ window.GAME_DB = {
       ],
       [
         "승리 조건",
-        "15라운드를 모두 승리하세요. 패배하면 라운드와 남은 적 수에 따라 체력이 줄고, 체력이 남아 있으면 같은 적에게 재도전합니다. 패배해도 수입, 경험치와 아이템을 받습니다. 각 전투 후 영웅의 체력과 최초 배치는 복구됩니다."
+        "16라운드의 최종 보스를 쓰러뜨리세요. 세 보스는 같은 확률로 등장합니다. 체력이 30% 이하가 되면 궁극기 범위가 표시됩니다. 패배하면 라운드와 남은 적 수에 따라 체력이 줄고, 체력이 남아 있으면 같은 적에게 재도전합니다. 패배해도 수입, 경험치와 아이템을 받습니다. 각 전투 후 영웅의 체력과 최초 배치는 복구됩니다."
       ]
     ]
   }

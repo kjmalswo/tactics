@@ -33,12 +33,18 @@ for loc,energy,rgb,size in [((-4,-5,7),760,(1,.87,.71),5),((3,2,5),1400,(.42,.81
     o.data.energy=energy*14
     o.data.color=rgb
     o.data.size=size*4
-for idx,u in enumerate(db['units']+[db['creep']]):
+for idx,u in enumerate(db['units']+[db['creep']]+db['bosses']):
     slug=u['model']
     if slugs and slug not in slugs:continue
     b.ops.import_scene.gltf(filepath=os.path.abspath('models/'+slug+'.glb'))
-    s.camera.data.ortho_scale=22.5 if slug in ["loki","hela"] else 25 if slug=="falcon" else 20.8 if slug in ["groot","wasp"] else 19.65
-    aim(s.camera,(0,0,10.55 if slug in ["loki","hela"] else 9.49 if slug in ["groot","wasp"] else 9.11))
+    if u.get('boss'):
+        for o in s.objects:
+            if o.type=='MESH':
+                o.scale/=u['visualScale']
+                o.location/=u['visualScale']
+    s.camera.data.ortho_scale=22.5 if slug in ["loki","hela"] else 25 if slug=="falcon" else 20.8 if slug in ["groot","wasp","doctor-doom","ultron"] else 19.65
+    s.camera.location=(-6,-48,12.4)
+    aim(s.camera,(0,0,10.55 if slug in ['loki','hela'] else 9.49 if slug in ['groot','wasp','doctor-doom','ultron'] else 9.11))
     if u is db['creep']:
         s.camera.location=(-7,-47,24)
         aim(s.camera,(0,0,6.55))

@@ -5,6 +5,8 @@ function readFigure(bytes){
   const view=new DataView(bytes);
   const length=view.getUint32(12,true),base=28+length;
   const scene=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,20,length)));
+  // Skinning uses common joint coordinates. World size is restored in figureBox.
+  const rigScale=scene.asset.extras?.rigScale??1;
   let total=0,count=0;
   for(const node of scene.nodes){
     for(const part of scene.meshes[node.mesh].primitives){
@@ -41,7 +43,7 @@ function readFigure(bytes){
       for(let i=0;i<pos.length;i+=3){
         const [x,y,z]=rotate(pos[i]*sx,pos[i+1]*sy,pos[i+2]*sz);
         const n=rotate(normal[i]/sx,normal[i+1]/sy,normal[i+2]/sz);
-        const px=x+tx,py=y+ty,pz=z+tz;
+        const px=(x+tx)/rigScale,py=(y+ty)/rigScale,pz=(z+tz)/rigScale;
         const bone=bones?bones[i/3*2]:joint;
         const j=i/3*4;
         data[cursor++]=px;data[cursor++]=py;data[cursor++]=pz;
@@ -186,7 +188,7 @@ const heroStage=(()=>{
     gl.uniform4f(pose,time*.003+f.id,walk,attack,cast);
     const crab=f.id===units.length;
     const horns=f.u.model==='loki'||f.u.model==='hela',wings=f.u.model==='falcon';
-    const tall=f.u.model==='groot'||f.u.model==='wasp';
+    const tall=f.u.model==='doctor-doom'||f.u.model==='ultron'||f.u.model==='groot'||f.u.model==='wasp';
     const center=crab?6.55:horns?10.57:tall?9.49:9.12,scale=horns?.088:wings?.078:tall?.096:.1;
     gl.uniform4f(cam,yaw,crab?.33:tilt,center+(16.73-center)*Math.min(1,1.18*(1-1/zoom)),scale*zoom);
     gl.enable(gl.SCISSOR_TEST);gl.scissor(x,surface.height-y-dim,dim,dim);

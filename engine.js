@@ -1,7 +1,11 @@
 'use strict';
 const DB = window.GAME_DB, R = DB.rules, units = DB.units, rounds = DB.rounds;
 const half = R.columns * R.halfRows, field = half * 2;
-const unit = id => units[id] ?? DB.creep;
+const catalog=units.concat(DB.creep,DB.bosses,DB.sentry);
+const unit = id => catalog[id] ?? DB.creep;
+const effectiveAD=f=>Math.round(f.ad*factor(-(f.curse||0)));
+const effectivePower=f=>factor(f.bonus.power||0)*factor(-(f.curse||0));
+const controlDuration=(f,seconds)=>seconds*factor(-(f.u.passive?.control||0));
 const pick = list => list[Math.floor(Math.random() * list.length)];
 const roster = cost => units.map((u,i)=>i).filter(i=>units[i].cost===cost);
 const count = state => state.slots.slice(0,half).filter(Boolean).length;
@@ -16,7 +20,12 @@ function refresh(state) {
   });
 }
 function enemy(state) {
-  state.enemy=rounds[state.round].team.map(({model,pos,star,gear=[]})=>({
+  const spec=rounds[state.round];
+  if(spec.boss){
+    state.enemy=[{id:catalog.indexOf(pick(DB.bosses)),pos:spec.pos,star:spec.star}];
+    return;
+  }
+  state.enemy=spec.team.map(({model,pos,star,gear=[]})=>({
     id:model===DB.creep.model?units.length:units.findIndex(u=>u.model===model),
     pos,star,gear:[...gear]
   }));
@@ -38,6 +47,11 @@ function initBag(s){
     }
   }
   s.rosterSize=units.length;
+  if(s.over && s.hp>0 && s.history?.[s.round] && rounds[s.round+1]?.boss){
+    s.over=false;
+    s.round++;
+    enemy(s);
+  }
   if(!s.bag){
     const pair=items[pick(recipes)].recipe;
     s.bag=[...pair,pick(materials.filter(k=>!pair.includes(k)))];
@@ -277,7 +291,7 @@ function battle(state, emit=()=>{}){
   const byHP=(a,b)=>a.hp/a.max-b.hp/b.max;
   const around=(list,f,r)=>list.filter(t=>dist(f.pos,t.pos)<=r);
   function charge(t,amount){
-    if(!t.clone)t.mp=Math.min(t.u.mana,t.mp+amount*factor(t.bonus.charge||0));
+    if(!t.clone && !t.u.summon)t.mp=Math.min(t.u.mana,t.mp+amount*factor(t.bonus.charge||0));
   }
   function foes(f){
     return live().filter(t=>t.side!==f.side);
@@ -322,7 +336,7 @@ function battle(state, emit=()=>{}){
     const pierce=!magic && atk.blade?atk.blade.pierce:0;
     const spellBonus=spellDamageBonus(f);
     const scale=factor(boost(source)+(spell?spellBonus:0));
-    const reduction=t.small?factor(-def.pym.reduce):1;
+    const reduction=(t.small?factor(-def.pym.reduce):1)*factor(-(t.u.passive?.reduction||0));
     const damage=Math.round(raw*scale*reduction*R.armorBase/(R.armorBase+defense*(1-ignore)*factor(-pierce)));
     const absorbed=Math.min(t.shield,damage),actual=Math.min(t.hp,damage-absorbed);
     t.shield-=absorbed;t.hp-=actual;
@@ -334,6 +348,8 @@ function battle(state, emit=()=>{}){
       t.hp=Math.round(t.max*def.time.restore/100);
       emit('cast',t,t,def.time.name);
     }
+    if(!t.hp && t.master)updateArmor();
+    if(!t.hp && t===boss)for(const drone of fighters)if(drone.master===t)drone.hp=0;
     if(!t.hp && !t.clone)onKill(source);
     if(t.hp && def.gamma && !t.enraged && t.hp*100<=t.max*def.gamma.low){
       t.enraged=true;t.max+=def.gamma.hp;t.hp+=def.gamma.hp;t.ad+=def.gamma.ad;
@@ -390,13 +406,13 @@ function battle(state, emit=()=>{}){
     f.streakTarget=t;
     const crit=critChance(f);
     const critical=crit>0 && Math.random()*100<crit;
-    const basic=f.ad*(f.giant?f.u.multiplier:1)*factor(Math.min(f.combo,R.comboCap)*(f.bonus.combo||0));
+    const basic=effectiveAD(f)*(f.giant?f.u.multiplier:1)*factor(Math.min(f.combo,R.comboCap)*(f.bonus.combo||0));
     const dealt=hurt(f,t,basic*(critical?R.critMultiplier:1));
     if(eq.symbiote && dealt)heal(f,dealt*eq.symbiote.leech/100);
     if(eq.arm && f.hits<=eq.arm.cap)f.ad+=eq.arm.gain;
     if(eq.plasma && f.hits%eq.plasma.every===0)hurt(f,t,eq.plasma.damage,0,'energy');
     if(t.hp && eq.web && f.hits%eq.web.every===0 && !blockControl(t)){
-      t.slowTime=eq.web.duration;
+      t.slowTime=controlDuration(t,eq.web.duration);
       t.wait=Math.max(t.wait,t.swing?1/attackSpeed(t):0);
     }
     if(eq.hammer && Math.random()*100<eq.hammer.chance){
@@ -455,8 +471,100 @@ function battle(state, emit=()=>{}){
       }
     }
   }
+  const boss=fighters.find(t=>t.u.boss);
+  const spec=rounds[state.round];
+  function freeCells(f){
+    const occupied=new Set(live().map(t=>t.pos));
+    return range(field).filter(i=>!occupied.has(i)).sort((a,b)=>dist(f.pos,a)-dist(f.pos,b));
+  }
+  function reinforce(f,cells){
+    for(const cell of cells){
+      const free=freeCells(f);
+      const pos=free.includes(cell)?cell:free[0];
+      if(pos==null)break;
+      const drone=fighter({id:catalog.indexOf(DB.sentry),star:spec.star},pos,f.side,1);
+      drone.master=f;
+      fighters.push(drone);
+      emit('spell',f,drone,{effect:'summon',light:f.u.light});
+    }
+    updateArmor();
+  }
+  function updateArmor(){
+    if(boss?.u.passive.effect==='legion'){
+      boss.armor=boss.u.armor+boss.u.passive.armor*live().filter(t=>t.master===boss).length;
+    }
+  }
+  function prime(f){
+    const skill=f.u.ultimate;
+    let cells=range(field);
+    if(skill.effect==='rebuild')cells=freeCells(f).slice(0,skill.count);
+    if(skill.effect==='collapse'){
+      const centers=foes(f).sort((a,b)=>b.hp-a.hp).slice(0,skill.count);
+      cells=cells.filter(i=>centers.some(t=>dist(i,t.pos)<=skill.radius));
+    }
+    f.warning={cells,remaining:spec.warning};
+    f.ultimateUsed=true;
+    f.slide=0;
+  }
+  function bossCast(f,enemies,skill,cells){
+    const passive=f.u.passive;
+    if(passive.gain)f.bonus.power=(f.bonus.power||0)+passive.gain;
+    const multiplier=factor(f.bonus.power||0);
+    f.casting=f.wait=R.castDelay;f.mp=0;
+    emit('cast',f,f,skill.name);
+    const fx={effect:skill.effect,light:f.u.light};
+    function hit(t,kind='spell'){
+      emit('spell',f,t,fx);
+      if(skill.stun && !blockControl(t))t.stun=Math.max(t.stun,skill.stun);
+      hurt(f,t,skill.power*multiplier,0,kind);
+    }
+    switch(skill.effect){
+      case 'sweep':
+      case 'beam':{
+        const [x,y]=plane(f.pos),[a,b]=plane(enemies[0].pos);
+        const dx=a-x,dy=b-y,len=Math.hypot(dx,dy);
+        for(const t of enemies){
+          const [tx,ty]=plane(t.pos),px=tx-x,py=ty-y,dot=px*dx+py*dy;
+          if(skill.effect==='beam'){
+            if(dot>0 && Math.abs(px*dy-py*dx)<=skill.width*len)hit(t,'energy');
+          }else if(dist(f.pos,t.pos)<=skill.radius && dot>=Math.cos(skill.angle*Math.PI/360)*len*Math.hypot(px,py)-Number.EPSILON*len*Math.hypot(px,py))hit(t,'basic');
+        }
+        break;
+      }
+      case 'slam':around(enemies,f,skill.radius).forEach(t=>hit(t));break;
+      case 'wave':
+        enemies.forEach(t=>hit(t));f.ad=Math.round(f.ad*factor(skill.boost));break;
+      case 'summon':reinforce(f,freeCells(f).slice(0,skill.count));break;
+      case 'rebuild':guard(f,skill.shield);reinforce(f,cells);break;
+      case 'wall':
+        f.shield=0;guard(f,skill.shield*multiplier);f.barrierTime=skill.duration;
+        emit('spell',f,f,fx);break;
+      case 'curse':
+        for(const t of enemies.slice(0,skill.count)){
+          hit(t);
+          if(t.hp){t.curseTime=skill.duration;t.curse=skill.weaken}
+        }
+        break;
+      case 'collapse':
+        for(const t of enemies)if(cells.includes(t.pos))hit(t);
+        break;
+    }
+  }
+  function bossTimers(f){
+    if(f.barrierTime>0 && (f.barrierTime-=R.tick)<=0)f.shield=0;
+    if(f.curseTime>0 && (f.curseTime-=R.tick)<=0)f.curse=0;
+    if(!f.u.boss)return false;
+    if(!f.ultimateUsed && f.hp*100<=f.max*spec.threshold)prime(f);
+    if(!f.warning)return false;
+    f.warning.remaining-=R.tick;
+    if(f.warning.remaining<=0){
+      bossCast(f,foes(f),f.u.ultimate,f.warning.cells);
+      delete f.warning;
+    }
+    return true;
+  }
   function cast(f,enemies){
-    const u=f.u, spellPower=factor(f.bonus.power||0), power=u.power*f.growth*spellPower;
+    const u=f.u, spellPower=effectivePower(f), power=u.power*f.growth*spellPower;
     const reach=f.bonus.reach||0,targets=(u.count??1)+reach;
     const friends=live().filter(t=>t.side===f.side && !t.clone).sort(byHP);
     const target=enemies[0], far=enemies.at(-1);
@@ -465,7 +573,7 @@ function battle(state, emit=()=>{}){
     const strike=(t,p=power,source=f)=>{
       emit('spell',source,t,u,f);
       resisted=u.stun && blockControl(t);
-      if(u.stun && !resisted)t.stun=Math.max(t.stun,u.stun);
+      if(u.stun && !resisted)t.stun=Math.max(t.stun,controlDuration(t,u.stun));
       return hurt(f,t,p,u.ignore,'spell');
     };
     const many=list=>list.forEach(t=>strike(t));
@@ -617,20 +725,26 @@ function battle(state, emit=()=>{}){
     }
     for(const f of live().sort((a,b)=>a.wait-b.wait)){
       for(const k of ['wait','slide','stun','flash','swing','giant','casting','small','slowTime','overdrive'])f[k]=Math.max(0,f[k]-R.tick);
-      if(!f.hp || (f.clone && !f.owner.hp) || f.stun || f.wait)continue;
+      if(!f.hp || (f.clone && !f.owner.hp) || bossTimers(f) || f.stun || f.wait)continue;
       const enemies=live().filter(t=>t.side!==f.side).sort((a,b)=>dist(f.pos,a.pos)-dist(f.pos,b.pos));
       if(!enemies.length)break;
       const t=enemies[0];
       if(dist(f.pos,t.pos)>f.u.range){stepToward(f,enemies);continue}
       f.swing=R.swingTime;
-      if(f.mp>=f.u.mana){stackRings(f);cast(f,enemies);afterSpell(f);continue}
+      if(f.u.boss && f.mp>=f.u.mana){
+        const index=f.skillIndex??0;
+        bossCast(f,enemies,f.u.skills[index]);
+        f.skillIndex=(index+1)%f.u.skills.length;
+        continue;
+      }
+      if(!f.u.summon && f.mp>=f.u.mana){stackRings(f);cast(f,enemies);afterSpell(f);continue}
       emit('attack',f,t,f.u);
       basicAttack(f,t);
       charge(f,R.manaHit);
       f.wait=1/attackSpeed(f);
     }
     for(const t of fighters)if(t.clone && !t.owner.hp)t.hp=0;
-    const left=live().filter(f=>f.side && !f.clone).length;
+    const left=live().filter(f=>f.side && !f.clone && !f.master).length;
     if(!left || !live().some(f=>!f.side) || time>=R.seconds)return {win:!left,left,ranking:ranking(fighters),
       souls:fighters.filter(f=>!f.side && f.soulsEarned).map(f=>({slot:f.slot,gain:f.soulsEarned}))};
   }

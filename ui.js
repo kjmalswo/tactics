@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id), T=DB.text;
 const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
 const coin=n=>'<span class="cost"><i class="coin"></i>'+n+'</span>';
-const nameOf=p=>unit(p.id).name+' '+'★'.repeat(p.star);
+const nameOf=p=>unit(p.id).name+(units[p.id]?' '+'★'.repeat(p.star):'');
 const modal=$('modal'), info=$('inspector'), tip=$('tooltip');
 let state,selected=-1,preview=[],fight=null,finished=false,speed=0,audio,sound=true,drag=null,toastTimer;
 try{state=JSON.parse(localStorage.getItem(R.save))}catch{}
@@ -53,7 +53,7 @@ function statGrid(p,f){
   const u=unit(p.id),g=R.growth[p.star-1];
   const stats=f?{
     hp:f.hp+'/'+f.max,mana:Math.floor(f.mp)+'/'+u.mana,barrier:f.shield,
-    ad:f.ad,speed:+attackSpeed(f).toFixed(2),range:u.range,armor:f.armor,resistance:f.resistance,dealt:f.dealt
+    ad:effectiveAD(f),speed:+attackSpeed(f).toFixed(2),range:u.range,armor:f.armor,resistance:f.resistance,dealt:f.dealt
   }:{hp:Math.round(u.hp*g),ad:Math.round(u.ad*g),armor:u.armor,range:u.range,speed:u.speed,mana:u.start+'/'+u.mana};
   if(f){
     if(f.bonus.hunter || f.gearFx.falcon || f.gearFx.soul)stats.kills=f.kills;
@@ -61,7 +61,7 @@ function statGrid(p,f){
     if(f.bonus.combo)stats.stacks=Math.min(R.comboCap,f.combo)+'/'+R.comboCap;
     if(boost(f))stats.amplify='+'+boost(f)+'%';
     if(critChance(f))stats.critical=critChance(f)+'%';
-    if(f.bonus.power)stats.ability='+'+f.bonus.power+'%';
+    if(f.bonus.power || f.curse)stats.ability=Math.round(effectivePower(f)*100)+'%';
     if(spellDamageBonus(f))stats.skillDamage='+'+spellDamageBonus(f)+'%';
   }
   return Object.entries(stats).map(([k,v])=>'<span><small>'+T[k]+'</small>'+v+'</span>').join('');
@@ -70,6 +70,10 @@ function details(p,f=null,team=null){
   const u=unit(p.id);
   if(!f && (p.gear?.length || p.souls))f=fighter(p,half,0,1);
   const who=f?(f.side?T.enemy:T.ally)+(f.clone?' · '+T.clone:''):u.cost+T.cost;
+  if(u.boss){
+    const moves=[u.passive,...u.skills,u.ultimate].map(m=>'<p><em>'+(m===u.ultimate?T.ultimate+' · '+rounds[state.round].threshold+'% · ':'')+m.name+'</em><br>'+m.desc+'</p>').join('');
+    return '<b>'+u.name+'</b> · '+u.role+'<div class="stats">'+statGrid(p,f)+'</div>'+moves;
+  }
   return '<div class="profile" style="--tier:'+R.colors[u.cost]+'"><img src="'+portraits[p.id].src+'" alt=""><div><b>'+nameOf(p)+'</b><br>'+identity(u)+' · '+who+'</div></div><div class="stats">'+statGrid(p,f)+'</div><small>'+T.basic+'</small> '+u.basic+' &nbsp; <small>'+T.spell+'</small> <em>'+u.skill+'</em><p>'+u.desc+'</p>'+gearSummary(p)+traitsFor(u,team);
 }
 function glyph(path){
@@ -309,6 +313,10 @@ function shopClick(i){
 }
 function render(){
   const s=state, r=rounds[s.round], max=s.level===R.maxLevel;
+  if(canvas.classList.contains('finale')!==!!r.boss){
+    canvas.classList.toggle('finale',!!r.boss);resize();
+  }
+  $('foe').classList.remove('charging');
   if(!fight)preview=battle(s).fighters;
   synergyBar();renderBag();
   $('health').innerHTML=icon('heart')+s.hp+'<span class="meter"><i style="width:'+s.hp/R.health*100+'%"></i></span>';

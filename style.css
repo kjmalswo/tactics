@@ -286,3 +286,4 @@ dialog.armory{width:min(760px,96vw);font-size:13px;scrollbar-width:thin}
 .relic-options button{padding:4px 14px;justify-content:flex-start;text-align:left;white-space:normal;background:linear-gradient(110deg,#253855,#10192c);border-color:#566b8a}
 .relic-options button:is(:hover,:focus-visible){border-color:var(--gold);background:#283e5f}
 .relic-options .item-icon{width:48px;height:48px}
+#foe.charging{color:#fff0d4;background:#701a2eef;border-color:#ffac6c;box-shadow:0 0 18px #ff5c43a6;font-variant-numeric:tabular-nums}
